@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, useId, watch } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import type { AnnualExpenseCategory, AnnualFixedExpense } from '@/types/budget';
@@ -18,12 +18,13 @@ const emit = defineEmits<{
   delete: [id: string];
 }>();
 
+const formId = `annual-expense-form-${useId()}`;
 const isEditMode = computed(() => props.item !== null);
 
 const form = reactive<{
   category: AnnualExpenseCategory;
   name: string;
-  annualAmount: number;
+  annualAmount: number | string;
   dueMonth: number;
   note: string;
 }>({
@@ -58,7 +59,13 @@ watch(
   { immediate: true },
 );
 
-const monthlyPreview = computed(() => Math.round(Math.max(0, form.annualAmount) / 12));
+const monthlyPreview = computed(() => {
+  const numericAmount = Number(form.annualAmount);
+  if (!Number.isFinite(numericAmount) || numericAmount < 0) {
+    return 0;
+  }
+  return Math.round(numericAmount / 12);
+});
 
 function handleSubmit(): void {
   if (form.name.trim() === '') {
@@ -84,7 +91,7 @@ function handleSubmit(): void {
     subtitle="系統自動依年繳金額除以 12 計算月均攤提金額"
     @close="emit('close')"
   >
-    <form id="annual-expense-form" class="space-y-4" @submit.prevent="handleSubmit">
+    <form :id="formId" novalidate class="space-y-4" @submit.prevent="handleSubmit">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label for="annual-cat" class="text-ink-secondary mb-1 block text-xs font-medium">
@@ -164,7 +171,7 @@ function handleSubmit(): void {
         />
       </div>
 
-      <p v-if="errorMsg" class="text-danger text-xs font-medium">{{ errorMsg }}</p>
+      <p v-if="errorMsg" role="alert" class="text-danger text-xs font-medium">{{ errorMsg }}</p>
     </form>
 
     <template #footer>
@@ -181,7 +188,7 @@ function handleSubmit(): void {
         </div>
         <div class="flex items-center gap-2">
           <BaseButton variant="secondary" @click="emit('close')">取消</BaseButton>
-          <BaseButton type="submit" form="annual-expense-form">儲存項目</BaseButton>
+          <BaseButton type="button" @click="handleSubmit">儲存項目</BaseButton>
         </div>
       </div>
     </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, ref, useId, watch } from 'vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -17,6 +17,7 @@ const emit = defineEmits<{
   submit: [password: string];
 }>();
 
+const formId = `edit-mode-unlock-form-${useId()}`;
 const passwordInput = ref('');
 const showPassword = ref(false);
 const inputRef = ref<HTMLInputElement | null>(null);
@@ -59,7 +60,7 @@ function handleSubmit(): void {
     subtitle="請輸入編輯模式密碼以解鎖新增、修改、刪除與備份還原功能"
     @close="emit('close')"
   >
-    <form id="edit-mode-unlock-form" class="space-y-4" @submit.prevent="handleSubmit">
+    <form :id="formId" novalidate class="space-y-4" @submit.prevent="handleSubmit">
       <div
         class="border-border bg-surface-muted/60 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3.5 py-2.5 text-xs"
       >
@@ -110,9 +111,9 @@ function handleSubmit(): void {
         取消
       </BaseButton>
       <BaseButton
-        type="submit"
-        form="edit-mode-unlock-form"
+        type="button"
         :disabled="props.isVerifying || passwordInput.trim().length === 0"
+        @click="handleSubmit"
       >
         {{ props.isVerifying ? '驗證中...' : '確認解鎖編輯模式' }}
       </BaseButton>
