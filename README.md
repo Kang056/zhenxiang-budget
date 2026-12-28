@@ -2,6 +2,7 @@
 
 將 `收支.xlsx`（不含「月度收支」分頁）之 30 年房貸與居家開銷帳本、歷年總表、年度固定支出與互動式統計圖表完整網頁化之純前端單頁應用（SPA）。
 
+- **線上部署網址**：[GitHub Pages（zhenxiang-budget）](https://kang056.github.io/zhenxiang-budget/)
 - **原始資料參考**：[Google Sheets 試算表](https://docs.google.com/spreadsheets/d/1kPFKbZQ7WKFCEnho_jM05oJlLbdQ1ChE/edit?gid=245873249#gid=245873249)
 - **核心規範與設計文件**：
   - [SA / SD 系統分析與系統設計規格書](./docs/SA_SD_SPEC.md)
