@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { RouterLink, useRoute } from 'vue-router';
+import BaseBadge from '@/components/ui/BaseBadge.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import { resolveAssetUrl } from '@/utils/formatters';
+
+interface Props {
+  isCustomized: boolean;
+  sourceSheetUrl: string;
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  openQuickAdd: [];
+}>();
+
+const route = useRoute();
+
+const navItems = [
+  { to: '/', label: '總覽儀表板' },
+  { to: '/ledger', label: '月度帳本與篩選' },
+  { to: '/analytics', label: '歷年統計與圖表' },
+  { to: '/annual', label: '年度固定支出' },
+] as const;
+
+const logoUrl = resolveAssetUrl('favicon.svg');
+</script>
+
+<template>
+  <header class="border-border bg-surface/95 sticky top-0 z-30 border-b backdrop-blur-xs">
+    <div
+      class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6"
+    >
+      <RouterLink
+        to="/"
+        class="focus-visible:outline-brand flex items-center gap-3 focus-visible:outline-2"
+      >
+        <img :src="logoUrl" alt="振翔居家收支總覽 Logo" class="h-9 w-9 shrink-0 rounded-lg" />
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-ink font-serif text-lg font-bold tracking-tight">
+              振翔居家收支總覽
+            </span>
+            <BaseBadge :tone="props.isCustomized ? 'accent' : 'brand'">
+              {{ props.isCustomized ? '已自訂編輯' : '試算表基準' }}
+            </BaseBadge>
+          </div>
+          <p class="text-ink-muted hidden text-xs sm:block">
+            30 年房貸與居家年度開銷帳本（2025/06 – 2055/05）
+          </p>
+        </div>
+      </RouterLink>
+
+      <nav
+        aria-label="主要導覽"
+        class="order-3 flex w-full items-center gap-1 overflow-x-auto pb-0.5 lg:order-2 lg:w-auto lg:pb-0"
+      >
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
+          class="rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors"
+          :class="
+            route.path === item.to
+              ? 'bg-brand text-ink-inverse'
+              : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
+          "
+        >
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+
+      <div class="order-2 flex items-center gap-2 lg:order-3">
+        <a
+          :href="props.sourceSheetUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border-border text-ink-secondary hover:bg-surface-muted hover:text-ink hidden rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium transition-colors xl:inline-flex"
+        >
+          原始試算表 ↗
+        </a>
+        <BaseButton size="sm" @click="emit('openQuickAdd')"> + 記一筆月度開銷 </BaseButton>
+      </div>
+    </div>
+  </header>
+</template>

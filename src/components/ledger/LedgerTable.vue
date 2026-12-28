@@ -1,0 +1,257 @@
+<script setup lang="ts">
+import BaseBadge from '@/components/ui/BaseBadge.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import type {
+  BudgetSummaryMetrics,
+  ComputedMonthlyRecord,
+  ExpenseCategoryKey,
+} from '@/types/budget';
+import { formatCurrency, formatInterestRate } from '@/utils/formatters';
+
+interface Props {
+  records: readonly ComputedMonthlyRecord[];
+  summary: BudgetSummaryMetrics;
+  selectedCategories: readonly ExpenseCategoryKey[];
+  viewMode: 'table' | 'cards';
+}
+
+const props = defineProps<Props>();
+
+const emit = defineEmits<{
+  edit: [record: ComputedMonthlyRecord];
+}>();
+
+function isSelected(key: ExpenseCategoryKey): boolean {
+  return props.selectedCategories.includes(key);
+}
+</script>
+
+<template>
+  <!-- 表格模式 -->
+  <div
+    v-if="props.viewMode === 'table'"
+    class="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border shadow-[var(--shadow-card)]"
+  >
+    <table class="w-full min-w-[980px] border-collapse text-right text-sm">
+      <thead>
+        <tr
+          class="border-border bg-surface-muted/70 text-ink-secondary border-b text-xs font-semibold"
+        >
+          <th class="bg-surface-muted/95 sticky left-0 z-10 px-3 py-3 text-left">年份/月份</th>
+          <th class="px-2.5 py-3" :class="!isSelected('electricity') && 'opacity-35'">電費</th>
+          <th class="px-2.5 py-3" :class="!isSelected('water') && 'opacity-35'">水費</th>
+          <th class="px-2.5 py-3" :class="!isSelected('gas') && 'opacity-35'">瓦斯費</th>
+          <th class="px-2.5 py-3" :class="!isSelected('management') && 'opacity-35'">管理費</th>
+          <th class="px-2.5 py-3" :class="!isSelected('telecom') && 'opacity-35'">電信費</th>
+          <th class="px-2.5 py-3" :class="!isSelected('extra') && 'opacity-35'">額外支出</th>
+          <th class="bg-brand-soft/40 text-brand px-3 py-3">單月生活合計</th>
+          <th class="px-3 py-3 text-left">額外支出說明</th>
+          <th class="px-2.5 py-3">年利率</th>
+          <th class="px-2.5 py-3" :class="!isSelected('mortgage') && 'opacity-35'">房貸</th>
+          <th class="bg-surface-muted text-ink px-3 py-3">含房貸總計</th>
+          <th class="px-3 py-3 text-center">操作</th>
+        </tr>
+      </thead>
+      <tbody class="divide-border/70 divide-y tabular-nums">
+        <tr
+          v-for="record in props.records"
+          :key="record.id"
+          class="hover:bg-brand-soft/25 transition-colors"
+        >
+          <td
+            class="bg-surface text-ink sticky left-0 z-10 px-3 py-2.5 text-left font-mono text-xs font-semibold"
+          >
+            <div class="flex items-center gap-1.5">
+              <span>{{ record.id }}</span>
+              <span
+                v-if="record.periodIndex !== null"
+                class="text-ink-muted text-[10px] font-normal"
+              >
+                #{{ record.periodIndex }}
+              </span>
+            </div>
+          </td>
+          <td
+            class="px-2.5 py-2.5"
+            :class="[
+              record.electricity > 0 ? 'text-ink' : 'text-ink-muted/50',
+              !isSelected('electricity') && 'opacity-30',
+            ]"
+          >
+            {{ record.electricity > 0 ? formatCurrency(record.electricity) : '—' }}
+          </td>
+          <td
+            class="px-2.5 py-2.5"
+            :class="[
+              record.water > 0 ? 'text-ink' : 'text-ink-muted/50',
+              !isSelected('water') && 'opacity-30',
+            ]"
+          >
+            {{ record.water > 0 ? formatCurrency(record.water) : '—' }}
+          </td>
+          <td
+            class="px-2.5 py-2.5"
+            :class="[
+              record.gas > 0 ? 'text-ink' : 'text-ink-muted/50',
+              !isSelected('gas') && 'opacity-30',
+            ]"
+          >
+            {{ record.gas > 0 ? formatCurrency(record.gas) : '—' }}
+          </td>
+          <td
+            class="px-2.5 py-2.5"
+            :class="[
+              record.management > 0 ? 'text-ink' : 'text-ink-muted/50',
+              !isSelected('management') && 'opacity-30',
+            ]"
+          >
+            {{ record.management > 0 ? formatCurrency(record.management) : '—' }}
+          </td>
+          <td
+            class="px-2.5 py-2.5"
+            :class="[
+              record.telecom > 0 ? 'text-ink' : 'text-ink-muted/50',
+              !isSelected('telecom') && 'opacity-30',
+            ]"
+          >
+            {{ record.telecom > 0 ? formatCurrency(record.telecom) : '—' }}
+          </td>
+          <td
+            class="px-2.5 py-2.5 font-medium"
+            :class="[
+              record.extra > 0 ? 'text-cat-extra' : 'text-ink-muted/50',
+              !isSelected('extra') && 'opacity-30',
+            ]"
+          >
+            {{ record.extra > 0 ? formatCurrency(record.extra) : '—' }}
+          </td>
+          <td class="bg-brand-soft/20 text-brand px-3 py-2.5 font-semibold">
+            {{ formatCurrency(record.livingTotal) }}
+          </td>
+          <td
+            class="text-ink-secondary max-w-[200px] truncate px-3 py-2.5 text-left text-xs"
+            :title="record.extraNote"
+          >
+            {{ record.extraNote || '—' }}
+          </td>
+          <td class="px-2.5 py-2.5 font-mono text-xs">
+            <span :class="record.mortgageRate === null ? 'text-accent' : 'text-ink-secondary'">
+              {{ formatInterestRate(record.mortgageRate) }}
+            </span>
+          </td>
+          <td
+            class="text-ink-secondary px-2.5 py-2.5"
+            :class="!isSelected('mortgage') && 'opacity-30'"
+          >
+            {{ formatCurrency(record.mortgageAmount) }}
+          </td>
+          <td class="bg-surface-muted/35 text-ink px-3 py-2.5 font-bold">
+            {{ formatCurrency(record.grandTotal) }}
+          </td>
+          <td class="px-3 py-2.5 text-center">
+            <BaseButton size="sm" variant="secondary" @click="emit('edit', record)">
+              編輯
+            </BaseButton>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr
+          class="border-border-strong bg-surface-muted text-ink border-t-2 font-bold tabular-nums"
+        >
+          <td class="bg-surface-muted sticky left-0 z-10 px-3 py-3 text-left text-xs">
+            篩選項目總計（{{ props.summary.recordCount }} 期）
+          </td>
+          <td class="px-2.5 py-3">
+            {{ formatCurrency(props.summary.categoryTotals.electricity) }}
+          </td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.water) }}</td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.gas) }}</td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.management) }}</td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.telecom) }}</td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.extra) }}</td>
+          <td class="bg-brand-soft/60 text-brand px-3 py-3">
+            {{ formatCurrency(props.summary.totalLiving) }}
+          </td>
+          <td class="text-ink-secondary px-3 py-3 text-left text-xs font-normal">
+            所選小計：{{ formatCurrency(props.summary.totalSelected) }}
+          </td>
+          <td class="text-ink-muted px-2.5 py-3 text-xs font-normal">—</td>
+          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.totalMortgage) }}</td>
+          <td class="text-ink px-3 py-3">{{ formatCurrency(props.summary.totalGrand) }}</td>
+          <td class="px-3 py-3" />
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- 卡片檢視模式 -->
+  <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <article
+      v-for="record in props.records"
+      :key="record.id"
+      class="border-border bg-surface hover:border-brand/50 flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-[var(--shadow-card)] transition-colors"
+    >
+      <div>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-ink font-mono text-base font-bold">{{ record.id }}</p>
+            <p class="text-ink-muted text-xs">
+              {{
+                record.periodIndex !== null ? `房貸第 ${record.periodIndex} 期` : '房貸期外'
+              }}・利率
+              {{ formatInterestRate(record.mortgageRate) }}
+            </p>
+          </div>
+          <BaseBadge tone="brand">生活 {{ formatCurrency(record.livingTotal) }}</BaseBadge>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-3 gap-2 text-xs tabular-nums">
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">電費</dt>
+            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.electricity) }}</dd>
+          </div>
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">水費</dt>
+            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.water) }}</dd>
+          </div>
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">瓦斯費</dt>
+            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.gas) }}</dd>
+          </div>
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">管理費</dt>
+            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.management) }}</dd>
+          </div>
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">電信費</dt>
+            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.telecom) }}</dd>
+          </div>
+          <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
+            <dt class="text-ink-muted">額外支出</dt>
+            <dd class="text-cat-extra mt-0.5 font-semibold">{{ formatCurrency(record.extra) }}</dd>
+          </div>
+        </dl>
+
+        <p
+          v-if="record.extraNote"
+          class="bg-accent-soft/70 text-ink-secondary mt-3 rounded-[var(--radius-control)] px-3 py-1.5 text-xs"
+        >
+          說明：{{ record.extraNote }}
+        </p>
+      </div>
+
+      <div class="border-border mt-4 flex items-center justify-between border-t pt-3">
+        <div class="text-xs tabular-nums">
+          <span class="text-ink-muted">房貸 {{ formatCurrency(record.mortgageAmount) }}</span>
+          <p class="text-ink font-serif text-base font-bold">
+            合計 {{ formatCurrency(record.grandTotal) }}
+          </p>
+        </div>
+        <BaseButton size="sm" variant="secondary" @click="emit('edit', record)">
+          編輯開銷
+        </BaseButton>
+      </div>
+    </article>
+  </div>
+</template>
