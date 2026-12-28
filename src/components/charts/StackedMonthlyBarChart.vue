@@ -9,12 +9,16 @@ interface Props {
   includeMortgage?: boolean;
   selectedCategories?: readonly ExpenseCategoryKey[];
   title?: string;
+  actionHint?: string;
+  interactive?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   includeMortgage: false,
   selectedCategories: () => LIVING_CATEGORY_KEYS,
   title: '月度開銷堆疊長條圖',
+  actionHint: '點擊長條可檢視該月明細',
+  interactive: true,
 });
 
 const emit = defineEmits<{
@@ -135,7 +139,7 @@ const hoveredColumn = computed(() => {
       <div>
         <h3 class="text-ink font-serif text-lg font-bold">{{ props.title }}</h3>
         <p class="text-ink-secondary text-xs">
-          顯示 {{ displayedRecords.length }} 個月份（點擊長條可直接編輯該月開銷）
+          顯示 {{ displayedRecords.length }} 個月份（{{ props.actionHint }}）
         </p>
       </div>
       <div class="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
@@ -181,7 +185,11 @@ const hoveredColumn = computed(() => {
         </div>
       </template>
       <template v-else>
-        <p class="text-ink-muted">將游標移至任一月份長條上方查看各項明細，或點擊直接修改紀錄。</p>
+        <p class="text-ink-muted">
+          將游標移至任一月份長條上方查看各項明細{{
+            props.interactive ? '，或點擊開啟該月操作' : ''
+          }}。
+        </p>
       </template>
     </div>
 
@@ -227,16 +235,16 @@ const hoveredColumn = computed(() => {
         <g
           v-for="(col, idx) in columns"
           :key="col.record.id"
-          class="cursor-pointer"
+          :class="props.interactive ? 'cursor-pointer' : 'cursor-default'"
           tabindex="0"
-          role="button"
+          :role="props.interactive ? 'button' : 'graphics-symbol'"
           :aria-label="`${col.record.id} 合計 ${formatCurrency(col.total)}`"
           @mouseenter="hoveredIndex = idx"
           @mouseleave="hoveredIndex = null"
           @focus="hoveredIndex = idx"
           @blur="hoveredIndex = null"
-          @click="emit('selectRecord', col.record)"
-          @keydown.enter="emit('selectRecord', col.record)"
+          @click="props.interactive && emit('selectRecord', col.record)"
+          @keydown.enter="props.interactive && emit('selectRecord', col.record)"
         >
           <!-- 觸控／懸浮背板 -->
           <rect

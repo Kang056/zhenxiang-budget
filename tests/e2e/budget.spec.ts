@@ -6,6 +6,9 @@ async function waitLoaderHidden(page: import('@playwright/test').Page): Promise<
 
 test.describe('振翔居家收支總覽端到端驗收', () => {
   test('預設應為檢視模式並隱藏編輯功能，且可正常瀏覽四大頁面與 KPI', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (err) => runtimeErrors.push(err.message));
+
     await page.goto('/');
     await waitLoaderHidden(page);
 
@@ -37,11 +40,21 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await expect(page.getByRole('cell', { name: '房屋稅' })).toBeVisible();
     await expect(page.getByRole('button', { name: '+ 新增年度支出項目' })).toBeHidden();
     await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
+
+    expect(runtimeErrors).toEqual([]);
   });
 
-  test('切換至編輯模式需通過 AES-256-GCM 密碼驗證，解鎖後可編輯並支援重整持久化與切回檢視模式', async ({
+  test('切換至編輯模式需通過 AES-256-GCM 密碼驗證，解鎖後可順利編輯月度開銷、房貸利率與年度固定支出並持久化', async ({
     page,
   }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (err) => runtimeErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        runtimeErrors.push(msg.text());
+      }
+    });
+
     await page.goto('/#/ledger');
     await waitLoaderHidden(page);
 
@@ -70,25 +83,63 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await expect(modeSwitch).toContainText('編輯模式');
     await expect(page.getByRole('button', { name: '+ 記一筆月度開銷' })).toBeVisible();
 
-    // 開啟編輯彈窗修改 2026/05 額外支出為 7000 並儲存
+    // 1. 編輯 2026/05：修改額外支出為 7000、清空電費、修改房貸年利率為 2.61%（含任意小數）並儲存
     await page.getByRole('button', { name: '編輯', exact: true }).first().click();
-    const extraInput = page.getByLabel('額外支出', { exact: true });
-    await extraInput.fill('7000');
+    await page.locator('#edit-electricity').fill('');
+    await page.getByLabel('額外支出', { exact: true }).fill('7000');
+    await page.locator('#edit-rate').fill('2.61');
     await page.getByRole('button', { name: '儲存開銷' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
 
-    // 驗證數值即時更新
+    // 驗證金額與利率即時更新
     await expect(page.getByText('$7,000').first()).toBeVisible();
+    await expect(page.getByText('2.610%').first()).toBeVisible();
 
-    // 切回檢視模式應立即隱藏編輯按鈕
+    // 2. 測試頂部「+ 記一筆月度開銷」彈窗可載入既有月份並成功儲存
+    await page.getByRole('button', { name: '+ 記一筆月度開銷' }).click();
+    await expect(page.getByRole('dialog', { name: '新增／更新月度開銷紀錄' })).toBeVisible();
+    await page.locator('#edit-year').fill('2026');
+    await page.locator('#edit-month').selectOption('5');
+    await page.getByRole('button', { name: '載入 2026/05 既有數值' }).click();
+    await expect(page.getByLabel('額外支出', { exact: true })).toHaveValue('7000');
+    await page.locator('#edit-rate').fill('2.65');
+    await page.getByRole('button', { name: '儲存開銷' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByText('2.650%').first()).toBeVisible();
+
+    // 3. 切換至年度固定支出，實測編輯與新增項目
+    const nav = page.getByRole('navigation', { name: '主要導覽' });
+    await nav.getByRole('link', { name: '年度固定支出' }).click();
+    await waitLoaderHidden(page);
+
+    await page.getByRole('button', { name: '編輯', exact: true }).first().click();
+    await page.locator('#annual-amount').fill('2400');
+    await page.getByRole('button', { name: '儲存項目' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByText('$2,400').first()).toBeVisible();
+
+    await page.getByRole('button', { name: '+ 新增年度支出項目' }).click();
+    await page.locator('#annual-name').fill('社區年度保養');
+    await page.locator('#annual-amount').fill('3600');
+    await page.getByRole('button', { name: '儲存項目' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('cell', { name: '社區年度保養' })).toBeVisible();
+
+    // 4. 切回檢視模式應立即隱藏編輯按鈕
     await modeSwitch.click();
     await expect(modeSwitch).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
 
-    // 重新整理後資料保留，且預設保持檢視模式
+    // 5. 返回帳本並重新整理，驗證資料保留且預設恢復檢視模式
+    await page.goto('/#/ledger?q=%E6%88%BF%E5%B1%8B%E7%A8%85');
     await page.reload();
     await waitLoaderHidden(page);
     await expect(page.getByText('$7,000').first()).toBeVisible();
+    await expect(page.getByText('2.650%').first()).toBeVisible();
     await expect(page.getByTestId('edit-mode-switch')).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
+
+    // 全程不得有任何執行期錯誤或 console error
+    expect(runtimeErrors).toEqual([]);
   });
 });

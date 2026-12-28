@@ -82,8 +82,6 @@ const mortgageProgressPercent = computed(() => {
   return Math.min(100, Math.round((paidPeriodCount.value / total) * 1000) / 10);
 });
 
-const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
-
 function openEditModal(record: ComputedMonthlyRecord): void {
   if (!editMode.isEditMode.value) {
     return;
@@ -280,6 +278,12 @@ const scopeTabs = [
             includeMortgageInCharts ? [...LIVING_CATEGORY_KEYS, 'mortgage'] : LIVING_CATEGORY_KEYS
           "
           title="月度開銷堆疊長條圖"
+          :action-hint="
+            editMode.isEditMode.value
+              ? '點擊長條可直接編輯該月開銷'
+              : '游標移至長條可檢視各項開銷明細'
+          "
+          :interactive="editMode.isEditMode.value"
           @select-record="openEditModal"
         />
       </BaseCard>
@@ -438,7 +442,7 @@ const scopeTabs = [
       :record="editingRecord"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"
-      :existing-ids="existingIds"
+      :existing-records="store.monthlyRecords.value"
       @close="editorOpen = false"
       @save="handleSaveRecord"
       @delete="handleDeleteRecord"

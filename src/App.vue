@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterView, useRouter } from 'vue-router';
 import AppFooter from '@/components/layout/AppFooter.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
@@ -51,8 +51,6 @@ onBeforeUnmount(() => {
     window.clearTimeout(loaderTimer);
   }
 });
-
-const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
 
 function handleToggleEditMode(): void {
   if (editMode.isEditMode.value) {
@@ -125,7 +123,7 @@ function handleQuickDelete(id: string): void {
       :record="null"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"
-      :existing-ids="existingIds"
+      :existing-records="store.monthlyRecords.value"
       @close="quickAddOpen = false"
       @save="handleQuickSave"
       @delete="handleQuickDelete"

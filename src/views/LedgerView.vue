@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import ExpenseEditorModal from '@/components/ledger/ExpenseEditorModal.vue';
 import LedgerFilterBar from '@/components/ledger/LedgerFilterBar.vue';
 import LedgerTable from '@/components/ledger/LedgerTable.vue';
@@ -42,8 +42,6 @@ watch(editMode.isEditMode, (enabled) => {
     editorOpen.value = false;
   }
 });
-
-const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
 
 function openEdit(record: ComputedMonthlyRecord): void {
   if (!editMode.isEditMode.value) {
@@ -217,7 +215,7 @@ function handleExportFilteredCsv(): void {
       :record="editingRecord"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"
-      :existing-ids="existingIds"
+      :existing-records="store.monthlyRecords.value"
       @close="editorOpen = false"
       @save="handleSave"
       @delete="handleDelete"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, useId, watch } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import type { MonthlyExpenseRecord, MortgageConfig } from '@/types/budget';
@@ -11,7 +11,7 @@ interface Props {
   record: MonthlyExpenseRecord | null;
   mortgageConfig: MortgageConfig;
   defaultRate: number;
-  existingIds: readonly string[];
+  existingRecords: readonly MonthlyExpenseRecord[];
 }
 
 const props = defineProps<Props>();
@@ -22,9 +22,24 @@ const emit = defineEmits<{
   delete: [id: string];
 }>();
 
+const formId = `monthly-expense-form-${useId()}`;
 const isEditMode = computed(() => props.record !== null);
 
-const form = reactive({
+interface ExpenseFormState {
+  year: number | string;
+  month: number;
+  electricity: number | string;
+  water: number | string;
+  gas: number | string;
+  management: number | string;
+  telecom: number | string;
+  extra: number | string;
+  extraNote: string;
+  ratePercent: string | number;
+  applyRateToFuture: boolean;
+}
+
+const form = reactive<ExpenseFormState>({
   year: 2026,
   month: 1,
   electricity: 0,
@@ -40,6 +55,31 @@ const form = reactive({
 
 const validationError = ref('');
 
+function toSafeNonNegativeInt(value: number | string): number {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) {
+    return 0;
+  }
+  return Math.round(num);
+}
+
+function normalizeRateText(value: string | number): string {
+  return String(value ?? '').trim();
+}
+
+function populateFromRecord(rec: MonthlyExpenseRecord): void {
+  form.year = rec.year;
+  form.month = rec.month;
+  form.electricity = rec.electricity;
+  form.water = rec.water;
+  form.gas = rec.gas;
+  form.management = rec.management;
+  form.telecom = rec.telecom;
+  form.extra = rec.extra;
+  form.extraNote = rec.extraNote;
+  form.ratePercent = rec.mortgageRate !== null ? (rec.mortgageRate * 100).toFixed(3) : '';
+}
+
 watch(
   () => [props.open, props.record] as const,
   ([isOpen, rec]) => {
@@ -47,16 +87,7 @@ watch(
     validationError.value = '';
     form.applyRateToFuture = false;
     if (rec) {
-      form.year = rec.year;
-      form.month = rec.month;
-      form.electricity = rec.electricity;
-      form.water = rec.water;
-      form.gas = rec.gas;
-      form.management = rec.management;
-      form.telecom = rec.telecom;
-      form.extra = rec.extra;
-      form.extraNote = rec.extraNote;
-      form.ratePercent = rec.mortgageRate !== null ? (rec.mortgageRate * 100).toFixed(3) : '';
+      populateFromRecord(rec);
     } else {
       const now = new Date();
       form.year = now.getFullYear();
@@ -74,10 +105,23 @@ watch(
   { immediate: true },
 );
 
-const currentId = computed(() => formatYearMonth(form.year, form.month));
+const parsedYear = computed(() => Math.round(Number(form.year) || 0));
+
+const currentId = computed(() => {
+  const safeYear = parsedYear.value >= 1000 && parsedYear.value <= 9999 ? parsedYear.value : 2026;
+  const safeMonth = form.month >= 1 && form.month <= 12 ? form.month : 1;
+  return formatYearMonth(safeYear, safeMonth);
+});
+
+const matchedExistingRecord = computed<MonthlyExpenseRecord | null>(() => {
+  if (isEditMode.value) {
+    return null;
+  }
+  return props.existingRecords.find((item) => item.id === currentId.value) ?? null;
+});
 
 const parsedRateDecimal = computed<number | null>(() => {
-  const trimmed = form.ratePercent.trim();
+  const trimmed = normalizeRateText(form.ratePercent);
   if (trimmed === '') return null;
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 30) {
@@ -88,12 +132,12 @@ const parsedRateDecimal = computed<number | null>(() => {
 
 const previewLivingTotal = computed(
   () =>
-    Math.max(0, Math.round(form.electricity)) +
-    Math.max(0, Math.round(form.water)) +
-    Math.max(0, Math.round(form.gas)) +
-    Math.max(0, Math.round(form.management)) +
-    Math.max(0, Math.round(form.telecom)) +
-    Math.max(0, Math.round(form.extra)),
+    toSafeNonNegativeInt(form.electricity) +
+    toSafeNonNegativeInt(form.water) +
+    toSafeNonNegativeInt(form.gas) +
+    toSafeNonNegativeInt(form.management) +
+    toSafeNonNegativeInt(form.telecom) +
+    toSafeNonNegativeInt(form.extra),
 );
 
 const previewPeriodIndex = computed(() =>
@@ -108,30 +152,44 @@ const previewMortgage = computed(() =>
 
 const previewGrandTotal = computed(() => previewLivingTotal.value + previewMortgage.value);
 
-const isOverwriteWarning = computed(
-  () => !isEditMode.value && props.existingIds.includes(currentId.value),
-);
+function handleLoadExisting(): void {
+  if (!matchedExistingRecord.value) {
+    return;
+  }
+  populateFromRecord(matchedExistingRecord.value);
+  validationError.value = '';
+}
 
 function handleSubmit(): void {
-  if (form.year < 2000 || form.year > 2100 || form.month < 1 || form.month > 12) {
+  validationError.value = '';
+  const yearNum = Number(form.year);
+  if (
+    !Number.isInteger(yearNum) ||
+    yearNum < 2000 ||
+    yearNum > 2100 ||
+    form.month < 1 ||
+    form.month > 12
+  ) {
     validationError.value = '請輸入有效的年份（2000–2100）與月份（1–12）。';
     return;
   }
-  if (form.ratePercent.trim() !== '' && parsedRateDecimal.value === null) {
-    validationError.value = '房貸年利率需介於 0% 至 30% 之間。';
+
+  const rateText = normalizeRateText(form.ratePercent);
+  if (rateText !== '' && parsedRateDecimal.value === null) {
+    validationError.value = '房貸年利率需為 0% 至 30% 之間的數字。';
     return;
   }
 
   const record: MonthlyExpenseRecord = {
-    id: currentId.value,
-    year: Math.round(form.year),
+    id: formatYearMonth(yearNum, Math.round(form.month)),
+    year: yearNum,
     month: Math.round(form.month),
-    electricity: Math.max(0, Math.round(Number(form.electricity) || 0)),
-    water: Math.max(0, Math.round(Number(form.water) || 0)),
-    gas: Math.max(0, Math.round(Number(form.gas) || 0)),
-    management: Math.max(0, Math.round(Number(form.management) || 0)),
-    telecom: Math.max(0, Math.round(Number(form.telecom) || 0)),
-    extra: Math.max(0, Math.round(Number(form.extra) || 0)),
+    electricity: toSafeNonNegativeInt(form.electricity),
+    water: toSafeNonNegativeInt(form.water),
+    gas: toSafeNonNegativeInt(form.gas),
+    management: toSafeNonNegativeInt(form.management),
+    telecom: toSafeNonNegativeInt(form.telecom),
+    extra: toSafeNonNegativeInt(form.extra),
     extraNote: form.extraNote.trim(),
     mortgageRate: parsedRateDecimal.value,
     mortgageOverride: null,
@@ -148,7 +206,7 @@ function handleSubmit(): void {
     subtitle="輸入新台幣整數金額，系統將即時依照 PMT 公式重算房貸與單月合計"
     @close="emit('close')"
   >
-    <form id="monthly-expense-form" class="space-y-5" @submit.prevent="handleSubmit">
+    <form :id="formId" novalidate class="space-y-5" @submit.prevent="handleSubmit">
       <!-- 年月選擇 -->
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -159,8 +217,8 @@ function handleSubmit(): void {
             id="edit-year"
             v-model.number="form.year"
             type="number"
-            min="2025"
-            max="2060"
+            min="2000"
+            max="2100"
             :disabled="isEditMode"
             class="border-border bg-surface text-ink disabled:bg-surface-muted w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums"
           />
@@ -180,12 +238,15 @@ function handleSubmit(): void {
         </div>
       </div>
 
-      <p
-        v-if="isOverwriteWarning"
-        class="bg-accent-soft text-accent rounded-[var(--radius-control)] px-3 py-2 text-xs"
+      <div
+        v-if="matchedExistingRecord"
+        class="bg-accent-soft text-accent flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 py-2 text-xs"
       >
-        提示：{{ currentId }} 已存在於帳本中，儲存後將會覆蓋該月份既有數值。
-      </p>
+        <span>提示：{{ currentId }} 已存在於帳本中，儲存後將會覆蓋該月份既有數值。</span>
+        <BaseButton size="sm" variant="secondary" @click="handleLoadExisting">
+          載入 {{ currentId }} 既有數值
+        </BaseButton>
+      </div>
 
       <!-- 六大生活開銷 -->
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -198,6 +259,7 @@ function handleSubmit(): void {
             v-model.number="form.electricity"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -210,6 +272,7 @@ function handleSubmit(): void {
             v-model.number="form.water"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -222,6 +285,7 @@ function handleSubmit(): void {
             v-model.number="form.gas"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -234,6 +298,7 @@ function handleSubmit(): void {
             v-model.number="form.management"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -246,6 +311,7 @@ function handleSubmit(): void {
             v-model.number="form.telecom"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -258,6 +324,7 @@ function handleSubmit(): void {
             v-model.number="form.extra"
             type="number"
             min="0"
+            step="1"
             class="border-border bg-surface text-ink focus:border-brand w-full rounded-[var(--radius-control)] border px-3 py-2 text-sm tabular-nums focus:outline-none"
           />
         </div>
@@ -294,10 +361,8 @@ function handleSubmit(): void {
           <input
             id="edit-rate"
             v-model="form.ratePercent"
-            type="number"
-            min="0"
-            max="30"
-            step="0.005"
+            type="text"
+            inputmode="decimal"
             placeholder="例如 2.600"
             class="border-border bg-surface text-ink focus:border-brand w-36 rounded-[var(--radius-control)] border px-3 py-1.5 font-mono text-sm tabular-nums focus:outline-none"
           />
@@ -339,7 +404,7 @@ function handleSubmit(): void {
         </div>
       </div>
 
-      <p v-if="validationError" class="text-danger text-xs font-medium">
+      <p v-if="validationError" role="alert" class="text-danger text-xs font-medium">
         {{ validationError }}
       </p>
     </form>
@@ -358,7 +423,7 @@ function handleSubmit(): void {
         </div>
         <div class="flex items-center gap-2">
           <BaseButton variant="secondary" @click="emit('close')">取消</BaseButton>
-          <BaseButton type="submit" form="monthly-expense-form">儲存開銷</BaseButton>
+          <BaseButton type="button" @click="handleSubmit">儲存開銷</BaseButton>
         </div>
       </div>
     </template>

@@ -221,6 +221,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
           :include-mortgage="includeMortgage"
           :selected-categories="chartCategories"
           title="單月開銷結構堆疊圖（最近 24 期）"
+          action-hint="點擊長條可跳轉至月度帳本檢視該月明細"
           @select-record="handleSelectRecord"
         />
       </BaseCard>
