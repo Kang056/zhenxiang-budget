@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterView, useRouter } from 'vue-router';
 import AppFooter from '@/components/layout/AppFooter.vue';
 import AppHeader from '@/components/layout/AppHeader.vue';
+import EditModeUnlockModal from '@/components/layout/EditModeUnlockModal.vue';
 import RouteTransitionLoader from '@/components/layout/RouteTransitionLoader.vue';
 import ExpenseEditorModal from '@/components/ledger/ExpenseEditorModal.vue';
 import { useBudgetStore } from '@/composables/useBudgetStore';
+import { useEditMode } from '@/composables/useEditMode';
 import type { MonthlyExpenseRecord } from '@/types/budget';
 
 const router = useRouter();
 const store = useBudgetStore();
+const editMode = useEditMode();
 
 const isRouteLoading = ref(true);
 const quickAddOpen = ref(false);
 let loaderTimer: number | null = null;
+
+watch(editMode.isEditMode, (enabled) => {
+  if (!enabled) {
+    quickAddOpen.value = false;
+  }
+});
 
 function triggerLoader(durationMs: number): void {
   isRouteLoading.value = true;
@@ -45,6 +54,29 @@ onBeforeUnmount(() => {
 
 const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
 
+function handleToggleEditMode(): void {
+  if (editMode.isEditMode.value) {
+    editMode.disableEditMode();
+    store.showToast('已切換回檢視模式（編輯功能已隱藏）');
+    return;
+  }
+  editMode.openUnlockModal();
+}
+
+async function handleUnlockSubmit(password: string): Promise<void> {
+  const unlocked = await editMode.unlockWithPassword(password);
+  if (unlocked) {
+    store.showToast('密碼驗證成功，已開啟編輯模式');
+  }
+}
+
+function handleOpenQuickAdd(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
+  quickAddOpen.value = true;
+}
+
 function handleQuickSave(record: MonthlyExpenseRecord, applyRateToFuture: boolean): void {
   store.upsertMonthlyRecord(record, applyRateToFuture);
   quickAddOpen.value = false;
@@ -62,8 +94,10 @@ function handleQuickDelete(id: string): void {
 
     <AppHeader
       :is-customized="store.isCustomized.value"
+      :is-edit-mode="editMode.isEditMode.value"
       :source-sheet-url="store.sourceSheetUrl"
-      @open-quick-add="quickAddOpen = true"
+      @open-quick-add="handleOpenQuickAdd"
+      @toggle-edit-mode="handleToggleEditMode"
     />
 
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
@@ -76,9 +110,18 @@ function handleQuickDelete(id: string): void {
       :updated-at="store.updatedAt.value"
     />
 
+    <!-- 編輯模式密碼驗證彈窗 -->
+    <EditModeUnlockModal
+      :open="editMode.isUnlockModalOpen.value"
+      :is-verifying="editMode.isVerifying.value"
+      :error-message="editMode.authError.value"
+      @close="editMode.closeUnlockModal"
+      @submit="handleUnlockSubmit"
+    />
+
     <!-- 全站快速記帳彈窗 -->
     <ExpenseEditorModal
-      :open="quickAddOpen"
+      :open="editMode.isEditMode.value && quickAddOpen"
       :record="null"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"

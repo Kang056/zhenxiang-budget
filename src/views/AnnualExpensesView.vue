@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AnnualExpenseModal from '@/components/annual/AnnualExpenseModal.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -7,12 +7,14 @@ import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue';
 import BaseStatTile from '@/components/ui/BaseStatTile.vue';
 import { useBudgetStore } from '@/composables/useBudgetStore';
+import { useEditMode } from '@/composables/useEditMode';
 import { useSectionReveal } from '@/composables/useMotion';
 import type { AnnualExpenseCategory, AnnualFixedExpense } from '@/types/budget';
 import { buildAnnualDueCalendar, computeAnnualFixedTotals } from '@/utils/budgetStats';
 import { formatCurrency } from '@/utils/formatters';
 
 const store = useBudgetStore();
+const editMode = useEditMode();
 const pageRef = ref<HTMLElement | null>(null);
 useSectionReveal(pageRef);
 
@@ -23,6 +25,12 @@ const targetApplyYear = ref(2027);
 
 const modalOpen = ref(false);
 const editingItem = ref<AnnualFixedExpense | null>(null);
+
+watch(editMode.isEditMode, (enabled) => {
+  if (!enabled) {
+    modalOpen.value = false;
+  }
+});
 
 const filteredItems = computed(() => {
   const q = keyword.value.trim().toLowerCase();
@@ -59,11 +67,17 @@ function categoryTone(category: AnnualExpenseCategory): 'brand' | 'accent' | 'ne
 }
 
 function openCreate(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   editingItem.value = null;
   modalOpen.value = true;
 }
 
 function openEdit(item: AnnualFixedExpense): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   editingItem.value = item;
   modalOpen.value = true;
 }
@@ -79,7 +93,7 @@ function handleDelete(id: string): void {
 }
 
 function handleApplyToMonth(item: AnnualFixedExpense): void {
-  if (item.annualAmount <= 0) {
+  if (!editMode.isEditMode.value || item.annualAmount <= 0) {
     return;
   }
   store.applyAnnualExpenseToMonth(item, targetApplyYear.value);
@@ -102,7 +116,9 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
           對應原試算表「年度支出」分頁（稅／保險／AI），掌握全年大額繳費月份並可一鍵入帳至月度帳本之「額外支出」
         </p>
       </div>
-      <BaseButton @click="openCreate">+ 新增年度支出項目</BaseButton>
+      <BaseButton v-if="editMode.isEditMode.value" @click="openCreate">
+        + 新增年度支出項目
+      </BaseButton>
     </header>
 
     <!-- 摘要指標 -->
@@ -205,7 +221,10 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
           />
         </div>
 
-        <div class="text-ink-secondary flex items-center gap-2 text-xs">
+        <div
+          v-if="editMode.isEditMode.value"
+          class="text-ink-secondary flex items-center gap-2 text-xs"
+        >
           <label for="apply-year">一鍵入帳目標年份：</label>
           <select
             id="apply-year"
@@ -233,7 +252,7 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
               <th class="px-3 py-2.5 text-right">年繳金額</th>
               <th class="px-3 py-2.5 text-center">繳費月份</th>
               <th class="px-3 py-2.5 text-right">月平均金額 (÷12)</th>
-              <th class="px-3 py-2.5 text-right">操作</th>
+              <th v-if="editMode.isEditMode.value" class="px-3 py-2.5 text-right">操作</th>
             </tr>
           </thead>
           <tbody class="divide-border/70 divide-y tabular-nums">
@@ -258,7 +277,7 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
               <td class="text-brand px-3 py-2.5 text-right">
                 {{ formatCurrency(Math.round(item.annualAmount / 12)) }}
               </td>
-              <td class="px-3 py-2.5 text-right">
+              <td v-if="editMode.isEditMode.value" class="px-3 py-2.5 text-right">
                 <div class="inline-flex items-center gap-1.5">
                   <BaseButton
                     size="sm"
@@ -285,7 +304,7 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
               <td class="text-brand px-3 py-3 text-right">
                 {{ formatCurrency(filteredTotals.monthlyAverage) }}
               </td>
-              <td class="px-3 py-3" />
+              <td v-if="editMode.isEditMode.value" class="px-3 py-3" />
             </tr>
           </tfoot>
         </table>
@@ -312,7 +331,7 @@ const categoryTabs: readonly { id: 'all' | AnnualExpenseCategory; label: string 
     </BaseCard>
 
     <AnnualExpenseModal
-      :open="modalOpen"
+      :open="editMode.isEditMode.value && modalOpen"
       :item="editingItem"
       @close="modalOpen = false"
       @save="handleSave"

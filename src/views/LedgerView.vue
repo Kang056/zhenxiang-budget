@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ExpenseEditorModal from '@/components/ledger/ExpenseEditorModal.vue';
 import LedgerFilterBar from '@/components/ledger/LedgerFilterBar.vue';
 import LedgerTable from '@/components/ledger/LedgerTable.vue';
@@ -8,12 +8,14 @@ import BaseEmptyState from '@/components/ui/BaseEmptyState.vue';
 import BaseStatTile from '@/components/ui/BaseStatTile.vue';
 import { useBudgetFilter } from '@/composables/useBudgetFilter';
 import { useBudgetStore } from '@/composables/useBudgetStore';
+import { useEditMode } from '@/composables/useEditMode';
 import { useSectionReveal } from '@/composables/useMotion';
 import type { ComputedMonthlyRecord, MonthlyExpenseRecord } from '@/types/budget';
 import { generateMonthlyRecordsCsv, triggerTextFileDownload } from '@/utils/exporters';
 import { formatCurrency } from '@/utils/formatters';
 
 const store = useBudgetStore();
+const editMode = useEditMode();
 const pageRef = ref<HTMLElement | null>(null);
 useSectionReveal(pageRef);
 
@@ -35,14 +37,26 @@ const viewMode = ref<'table' | 'cards'>('table');
 const editorOpen = ref(false);
 const editingRecord = ref<MonthlyExpenseRecord | null>(null);
 
+watch(editMode.isEditMode, (enabled) => {
+  if (!enabled) {
+    editorOpen.value = false;
+  }
+});
+
 const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
 
 function openEdit(record: ComputedMonthlyRecord): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   editingRecord.value = store.monthlyRecords.value.find((item) => item.id === record.id) ?? null;
   editorOpen.value = true;
 }
 
 function openCreate(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   editingRecord.value = null;
   editorOpen.value = true;
 }
@@ -111,7 +125,9 @@ function handleExportFilteredCsv(): void {
         <BaseButton size="sm" variant="secondary" @click="handleExportFilteredCsv">
           匯出篩選 CSV
         </BaseButton>
-        <BaseButton size="sm" @click="openCreate">+ 新增月份紀錄</BaseButton>
+        <BaseButton v-if="editMode.isEditMode.value" size="sm" @click="openCreate">
+          + 新增月份紀錄
+        </BaseButton>
       </div>
     </header>
 
@@ -182,6 +198,7 @@ function handleExportFilteredCsv(): void {
         :summary="summaryMetrics"
         :selected-categories="filter.categories"
         :view-mode="viewMode"
+        :editable="editMode.isEditMode.value"
         @edit="openEdit"
       />
       <BaseEmptyState
@@ -196,7 +213,7 @@ function handleExportFilteredCsv(): void {
     </section>
 
     <ExpenseEditorModal
-      :open="editorOpen"
+      :open="editMode.isEditMode.value && editorOpen"
       :record="editingRecord"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"

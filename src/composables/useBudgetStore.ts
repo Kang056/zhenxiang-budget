@@ -339,5 +339,6 @@ export function useBudgetStore() {
     exportBackupJson,
     importBackupJson,
     resetToBaseline,
+    showToast,
   };
 }

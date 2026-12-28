@@ -6,6 +6,7 @@ import { resolveAssetUrl } from '@/utils/formatters';
 
 interface Props {
   isCustomized: boolean;
+  isEditMode: boolean;
   sourceSheetUrl: string;
 }
 
@@ -13,6 +14,7 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<{
   openQuickAdd: [];
+  toggleEditMode: [];
 }>();
 
 const route = useRoute();
@@ -80,7 +82,39 @@ const logoUrl = resolveAssetUrl('favicon.svg');
         >
           原始試算表 ↗
         </a>
-        <BaseButton size="sm" @click="emit('openQuickAdd')"> + 記一筆月度開銷 </BaseButton>
+
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="props.isEditMode"
+          aria-label="切換檢視與編輯模式"
+          data-testid="edit-mode-switch"
+          class="focus-visible:outline-brand inline-flex cursor-pointer items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2"
+          :class="
+            props.isEditMode
+              ? 'border-accent/60 bg-accent-soft text-ink'
+              : 'border-border bg-surface-muted/70 text-ink-secondary hover:bg-surface-muted hover:text-ink'
+          "
+          @click="emit('toggleEditMode')"
+        >
+          <span
+            class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors"
+            :class="props.isEditMode ? 'bg-accent' : 'bg-border-strong'"
+            aria-hidden="true"
+          >
+            <span
+              class="bg-surface inline-block h-3 w-3 rounded-full shadow-xs transition-transform"
+              :class="props.isEditMode ? 'translate-x-3.5' : 'translate-x-0.5'"
+            />
+          </span>
+          <span class="whitespace-nowrap">
+            {{ props.isEditMode ? '編輯模式' : '檢視模式' }}
+          </span>
+        </button>
+
+        <BaseButton v-if="props.isEditMode" size="sm" @click="emit('openQuickAdd')">
+          + 記一筆月度開銷
+        </BaseButton>
       </div>
     </div>
   </header>
