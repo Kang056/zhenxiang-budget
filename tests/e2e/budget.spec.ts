@@ -10,7 +10,7 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await waitLoaderHidden(page);
 
     await expect(page.getByRole('heading', { name: '居家開銷與房貸總覽儀表板' })).toBeVisible();
-    await expect(page.getByText('$107,717')).toBeVisible(); // 已入帳生活開銷合計 (25237 + 61668 + 20812)
+    await expect(page.getByText('$107,717').first()).toBeVisible(); // 已入帳生活開銷合計 (25237 + 61668 + 20812)
     await expect(page.getByText('$1,043 / 月')).toBeVisible();
 
     const nav = page.getByRole('navigation', { name: '主要導覽' });
@@ -19,14 +19,14 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await nav.getByRole('link', { name: '歷年統計與圖表' }).click();
     await waitLoaderHidden(page);
     await expect(page.getByRole('heading', { name: '歷年統計與互動圖表' })).toBeVisible();
-    await expect(page.getByText('$361,932')).toBeVisible(); // 2026 整年含房貸
+    await expect(page.getByText('$361,932').first()).toBeVisible(); // 2026 整年含房貸
 
     // 切換至年度固定支出
     await nav.getByRole('link', { name: '年度固定支出' }).click();
     await waitLoaderHidden(page);
     await expect(page.getByRole('heading', { name: '年度固定支出與月均攤提' })).toBeVisible();
-    await expect(page.getByText('$12,511')).toBeVisible();
-    await expect(page.getByText('房屋稅')).toBeVisible();
+    await expect(page.getByText('$12,511').first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: '房屋稅' })).toBeVisible();
   });
 
   test('月度帳本應支援日期、支出項目與關鍵字篩選，並可即時編輯儲存與重整持久化', async ({
@@ -37,7 +37,7 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
 
     // 搜尋「房屋稅」應只剩 2026/05
     await page.getByLabel('關鍵字搜尋（月份／額外支出說明）').fill('房屋稅');
-    await expect(page.getByText('2026/05')).toBeVisible();
+    await expect(page.getByText('2026/05', { exact: true })).toBeVisible();
     await expect(page.getByText('符合 1 期')).toBeVisible();
     expect(page.url()).toContain('q=');
 
