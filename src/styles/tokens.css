@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+@theme {
+  /* 字型系統 */
+  --font-serif: 'Noto Serif TC', Georgia, 'Times New Roman', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 表面與文字色票 */
+  --color-canvas: #f6f3ec;
+  --color-surface: #fffdf9;
+  --color-surface-muted: #efeae0;
+  --color-surface-elevated: #ffffff;
+  --color-ink: #1c2623;
+  --color-ink-secondary: #4b5954;
+  --color-ink-muted: #74827d;
+  --color-ink-inverse: #faf8f3;
+  --color-border: #dcd4c6;
+  --color-border-strong: #bfb4a1;
+
+  /* 品牌與狀態語義色票 */
+  --color-brand: #1e5c4a;
+  --color-brand-hover: #154638;
+  --color-brand-soft: #e3f0eb;
+  --color-accent: #b97a28;
+  --color-accent-soft: #f8eedc;
+  --color-danger: #b33b2e;
+  --color-danger-soft: #fae9e6;
+  --color-success: #267355;
+  --color-success-soft: #e4f3ec;
+
+  /* 支出項目專屬視覺識別色票 */
+  --color-cat-electricity: #d98a1c;
+  --color-cat-water: #2680a6;
+  --color-cat-gas: #c85a32;
+  --color-cat-management: #2b6e57;
+  --color-cat-telecom: #5b5ea6;
+  --color-cat-extra: #9e4770;
+  --color-cat-mortgage: #3d4f5c;
+
+  /* 圓角與陰影 */
+  --radius-card: 0.875rem;
+  --radius-control: 0.5rem;
+  --shadow-card: 0 1px 2px rgb(28 38 35 / 0.05), 0 6px 20px rgb(28 38 35 / 0.04);
+  --shadow-elevated: 0 10px 30px rgb(28 38 35 / 0.12);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+  }
+}
