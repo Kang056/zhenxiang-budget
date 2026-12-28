@@ -15,6 +15,14 @@ export default tseslint.config(
   ...pluginVue.configs['flat/recommended'],
   eslintComments.recommended,
   {
+    files: ['**/*.cjs'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ['**/*.{ts,vue}'],
     languageOptions: {
       parser: vueParser,

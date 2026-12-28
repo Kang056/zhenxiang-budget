@@ -97,15 +97,15 @@ export type LedgerSortOption =
 
 /** 帳本篩選條件狀態 */
 export interface BudgetFilterState {
-  readonly query: string;
-  readonly year: string; // 'all' | 'active' | '2025' | '2026' ...
-  readonly fromMonth: string; // '' | 'YYYY/MM'
-  readonly toMonth: string; // '' | 'YYYY/MM'
-  readonly categories: readonly ExpenseCategoryKey[];
-  readonly minAmount: number | null;
-  readonly maxAmount: number | null;
-  readonly onlyActive: boolean;
-  readonly sortBy: LedgerSortOption;
+  query: string;
+  year: string; // 'all' | 'active' | '2025' | '2026' ...
+  fromMonth: string; // '' | 'YYYY/MM'
+  toMonth: string; // '' | 'YYYY/MM'
+  categories: ExpenseCategoryKey[];
+  minAmount: number | null;
+  maxAmount: number | null;
+  onlyActive: boolean;
+  sortBy: LedgerSortOption;
 }
 
 /** 篩選區間統計摘要 */

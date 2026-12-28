@@ -47,10 +47,7 @@ export function isLedgerSortOption(value: string): value is LedgerSortOption {
 /**
  * 取得某紀錄在單一指定項目下之金額
  */
-export function getCategoryAmount(
-  record: ComputedMonthlyRecord,
-  category: ExpenseCategoryKey,
-): number {
+function getCategoryAmount(record: ComputedMonthlyRecord, category: ExpenseCategoryKey): number {
   if (category === 'mortgage') {
     return record.mortgageAmount;
   }

@@ -85,7 +85,7 @@ export const ALL_CATEGORY_KEYS: readonly ExpenseCategoryKey[] = EXPENSE_CATEGORI
 /**
  * 計算兩組 YYYY/MM 之間的月份序號差（相同月份回傳 0）
  */
-export function monthDiff(startYearMonth: string, targetYearMonth: string): number {
+function monthDiff(startYearMonth: string, targetYearMonth: string): number {
   const [startYearStr, startMonthStr] = startYearMonth.split('/');
   const [targetYearStr, targetMonthStr] = targetYearMonth.split('/');
   const startYear = Number(startYearStr);

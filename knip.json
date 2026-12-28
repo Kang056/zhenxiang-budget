@@ -1,13 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/main.ts", "tests/unit/**/*.spec.ts", "tests/e2e/**/*.spec.ts"],
   "project": ["src/**/*.{ts,vue}", "tests/**/*.ts"],
-  "ignoreDependencies": [
-    "@fontsource/noto-serif-tc",
-    "tailwindcss",
-    "@tailwindcss/vite",
-    "prettier-plugin-tailwindcss",
-    "vue-eslint-parser",
-    "@vue/tsconfig"
-  ]
+  "ignoreDependencies": ["tailwindcss"]
 }
