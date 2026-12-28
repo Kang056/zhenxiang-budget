@@ -162,3 +162,13 @@ export interface MortgageSensitivityRow {
   readonly totalInterest: number;
   readonly diffFromBaseMonthly: number;
 }
+
+/** AES-256-GCM 加密載荷（搭配 PBKDF2-SHA256 金鑰衍生） */
+export interface AesGcmVaultPayload {
+  readonly algorithm: 'AES-256-GCM';
+  readonly kdf: 'PBKDF2-SHA256';
+  readonly iterations: number;
+  readonly salt: string;
+  readonly iv: string;
+  readonly ciphertext: string;
+}

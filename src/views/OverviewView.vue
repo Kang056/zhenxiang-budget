@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import CategoryDonutChart from '@/components/charts/CategoryDonutChart.vue';
 import StackedMonthlyBarChart from '@/components/charts/StackedMonthlyBarChart.vue';
@@ -9,6 +9,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseStatTile from '@/components/ui/BaseStatTile.vue';
 import { useBudgetStore } from '@/composables/useBudgetStore';
+import { useEditMode } from '@/composables/useEditMode';
 import { useSectionReveal } from '@/composables/useMotion';
 import type { ComputedMonthlyRecord, MonthlyExpenseRecord } from '@/types/budget';
 import {
@@ -23,6 +24,7 @@ import { LIVING_CATEGORY_KEYS } from '@/utils/mortgage';
 
 const router = useRouter();
 const store = useBudgetStore();
+const editMode = useEditMode();
 const pageRef = ref<HTMLElement | null>(null);
 useSectionReveal(pageRef);
 
@@ -33,6 +35,12 @@ const editingRecord = ref<MonthlyExpenseRecord | null>(null);
 const editorOpen = ref(false);
 const importFeedback = ref('');
 const importFileInput = ref<HTMLInputElement | null>(null);
+
+watch(editMode.isEditMode, (enabled) => {
+  if (!enabled) {
+    editorOpen.value = false;
+  }
+});
 
 const scopedRecords = computed<readonly ComputedMonthlyRecord[]>(() => {
   const all = store.computedMonthlyRecords.value;
@@ -77,12 +85,18 @@ const mortgageProgressPercent = computed(() => {
 const existingIds = computed(() => store.monthlyRecords.value.map((rec) => rec.id));
 
 function openEditModal(record: ComputedMonthlyRecord): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   const raw = store.monthlyRecords.value.find((item) => item.id === record.id) ?? null;
   editingRecord.value = raw;
   editorOpen.value = true;
 }
 
 function openCreateModal(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   editingRecord.value = null;
   editorOpen.value = true;
 }
@@ -116,10 +130,16 @@ function handleExportJson(): void {
 }
 
 function triggerImport(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   importFileInput.value?.click();
 }
 
 async function handleImportFile(event: Event): Promise<void> {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
@@ -130,12 +150,18 @@ async function handleImportFile(event: Event): Promise<void> {
 }
 
 function handleResetBaseline(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   if (window.confirm('確定要清除本機編輯並重設回原始 收支.xlsx 基準資料嗎？')) {
     store.resetToBaseline();
   }
 }
 
 function handleFillMissingRates(): void {
+  if (!editMode.isEditMode.value) {
+    return;
+  }
   store.fillMissingMortgageRates(store.latestKnownMortgageRate.value);
 }
 
@@ -173,7 +199,9 @@ const scopeTabs = [
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <BaseButton @click="openCreateModal">+ 新增／修改月度開銷</BaseButton>
+          <BaseButton v-if="editMode.isEditMode.value" @click="openCreateModal">
+            + 新增／修改月度開銷
+          </BaseButton>
           <BaseButton variant="secondary" @click="router.push('/ledger')">
             前往完整帳本篩選 →
           </BaseButton>
@@ -271,7 +299,13 @@ const scopeTabs = [
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-ink font-serif text-lg font-bold">近期已入帳月度開銷</h2>
-            <p class="text-ink-secondary text-xs">點擊任一月份可快速開啟編輯彈窗修改金額或備註</p>
+            <p class="text-ink-secondary text-xs">
+              {{
+                editMode.isEditMode.value
+                  ? '點擊任一月份可快速開啟編輯彈窗修改金額或備註'
+                  : '近期六個月已入帳之生活開銷與房貸摘要（開啟編輯模式即可修改）'
+              }}
+            </p>
           </div>
           <BaseButton size="sm" variant="ghost" @click="router.push('/ledger')">
             查看全部 →
@@ -298,7 +332,12 @@ const scopeTabs = [
               <span class="text-ink font-serif font-bold tabular-nums">
                 {{ formatCurrency(rec.grandTotal) }}
               </span>
-              <BaseButton size="sm" variant="secondary" @click="openEditModal(rec)">
+              <BaseButton
+                v-if="editMode.isEditMode.value"
+                size="sm"
+                variant="secondary"
+                @click="openEditModal(rec)"
+              >
                 編輯
               </BaseButton>
             </div>
@@ -338,6 +377,7 @@ const scopeTabs = [
                 }}）套用至所有未設定月份以更貼近真實長期估算。
               </p>
               <BaseButton
+                v-if="editMode.isEditMode.value"
                 size="sm"
                 variant="secondary"
                 class="mt-2.5"
@@ -362,11 +402,16 @@ const scopeTabs = [
             <BaseButton size="sm" variant="secondary" @click="handleExportJson">
               下載 JSON 備份
             </BaseButton>
-            <BaseButton size="sm" variant="secondary" @click="triggerImport">
+            <BaseButton
+              v-if="editMode.isEditMode.value"
+              size="sm"
+              variant="secondary"
+              @click="triggerImport"
+            >
               匯入 JSON 還原
             </BaseButton>
             <BaseButton
-              v-if="store.isCustomized.value"
+              v-if="editMode.isEditMode.value && store.isCustomized.value"
               size="sm"
               variant="danger"
               @click="handleResetBaseline"
@@ -389,7 +434,7 @@ const scopeTabs = [
     </section>
 
     <ExpenseEditorModal
-      :open="editorOpen"
+      :open="editMode.isEditMode.value && editorOpen"
       :record="editingRecord"
       :mortgage-config="store.mortgageConfig.value"
       :default-rate="store.latestKnownMortgageRate.value"

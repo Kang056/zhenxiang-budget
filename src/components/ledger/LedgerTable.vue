@@ -13,9 +13,12 @@ interface Props {
   summary: BudgetSummaryMetrics;
   selectedCategories: readonly ExpenseCategoryKey[];
   viewMode: 'table' | 'cards';
+  editable?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  editable: false,
+});
 
 const emit = defineEmits<{
   edit: [record: ComputedMonthlyRecord];
@@ -49,7 +52,7 @@ function isSelected(key: ExpenseCategoryKey): boolean {
           <th class="px-2.5 py-3">年利率</th>
           <th class="px-2.5 py-3" :class="!isSelected('mortgage') && 'opacity-35'">房貸</th>
           <th class="bg-surface-muted text-ink px-3 py-3">含房貸總計</th>
-          <th class="px-3 py-3 text-center">操作</th>
+          <th v-if="props.editable" class="px-3 py-3 text-center">操作</th>
         </tr>
       </thead>
       <tbody class="divide-border/70 divide-y tabular-nums">
@@ -148,7 +151,7 @@ function isSelected(key: ExpenseCategoryKey): boolean {
           <td class="bg-surface-muted/35 text-ink px-3 py-2.5 font-bold">
             {{ formatCurrency(record.grandTotal) }}
           </td>
-          <td class="px-3 py-2.5 text-center">
+          <td v-if="props.editable" class="px-3 py-2.5 text-center">
             <BaseButton size="sm" variant="secondary" @click="emit('edit', record)">
               編輯
             </BaseButton>
@@ -179,7 +182,7 @@ function isSelected(key: ExpenseCategoryKey): boolean {
           <td class="text-ink-muted px-2.5 py-3 text-xs font-normal">—</td>
           <td class="px-2.5 py-3">{{ formatCurrency(props.summary.totalMortgage) }}</td>
           <td class="text-ink px-3 py-3">{{ formatCurrency(props.summary.totalGrand) }}</td>
-          <td class="px-3 py-3" />
+          <td v-if="props.editable" class="px-3 py-3" />
         </tr>
       </tfoot>
     </table>
@@ -248,7 +251,12 @@ function isSelected(key: ExpenseCategoryKey): boolean {
             合計 {{ formatCurrency(record.grandTotal) }}
           </p>
         </div>
-        <BaseButton size="sm" variant="secondary" @click="emit('edit', record)">
+        <BaseButton
+          v-if="props.editable"
+          size="sm"
+          variant="secondary"
+          @click="emit('edit', record)"
+        >
           編輯開銷
         </BaseButton>
       </div>
