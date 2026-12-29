@@ -165,6 +165,22 @@ const flyingItems: readonly FlyingMoneyItem[] = [
     sizeClass: 'h-12 w-12 sm:h-14 sm:w-14',
   },
 ];
+
+interface OrbitUtilityItem {
+  readonly key: 'water' | 'electricity' | 'gas' | 'telecom' | 'management' | 'mortgage';
+  readonly topPercent: number;
+  readonly leftPercent: number;
+}
+
+/** 六大居家繳費元素均勻分布於外圈旋轉軌道（每 60° 一個，無底色與邊框） */
+const orbitUtilities: readonly OrbitUtilityItem[] = [
+  { key: 'water', topPercent: 0, leftPercent: 50 },
+  { key: 'electricity', topPercent: 25, leftPercent: 93.3 },
+  { key: 'gas', topPercent: 75, leftPercent: 93.3 },
+  { key: 'telecom', topPercent: 100, leftPercent: 50 },
+  { key: 'management', topPercent: 75, leftPercent: 6.7 },
+  { key: 'mortgage', topPercent: 25, leftPercent: 6.7 },
+];
 </script>
 
 <template>
@@ -263,67 +279,107 @@ const flyingItems: readonly FlyingMoneyItem[] = [
         </div>
       </div>
 
-      <!-- 放大版雙層旋轉主舞台：Logo 旋轉 + 水、電、瓦斯、房屋與金幣雙軌公轉 -->
-      <div class="relative flex h-72 w-72 items-center justify-center sm:h-88 sm:w-88">
+      <!-- 放大版雙層旋轉主舞台：裸透旋轉 Logo + 六大繳費元素（水、電、瓦斯、網路、管理、房貸） -->
+      <div class="relative flex h-76 w-76 items-center justify-center sm:h-92 sm:w-92">
         <!-- 外層脈動光暈 -->
         <div
-          class="bg-brand-soft/65 animate-loader-halo absolute inset-6 rounded-full"
+          class="bg-brand-soft/55 animate-loader-halo absolute inset-8 rounded-full"
           aria-hidden="true"
         />
 
-        <!-- 外圈順時針公轉軌道（水滴、閃電、瓦斯、房屋四大居家符號） -->
+        <!-- 外圈順時針公轉軌道（水、電、瓦斯、網路、管理、房貸，無底部背景與邊框） -->
         <div
-          class="border-border-strong/80 animate-loader-orbit absolute inset-2 rounded-full border-2 border-dashed"
+          class="border-border-strong/75 animate-loader-orbit absolute inset-3 rounded-full border-2 border-dashed"
           aria-hidden="true"
         >
-          <!-- 水費符號（清泉藍水滴） -->
           <span
-            class="border-cat-water/45 bg-surface-elevated animate-loader-icon-spin absolute -top-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border-2 shadow-[var(--shadow-elevated)] sm:h-16 sm:w-16"
+            v-for="util in orbitUtilities"
+            :key="util.key"
+            class="absolute -translate-x-1/2 -translate-y-1/2"
+            :style="{ top: `${util.topPercent}%`, left: `${util.leftPercent}%` }"
           >
-            <svg viewBox="0 0 24 24" class="h-8 w-8 sm:h-9 sm:w-9" fill="var(--color-cat-water)">
-              <path
-                d="M12 2.5C12 2.5 6 9.4 6 14a6 6 0 1 0 12 0c0-4.6-6-11.5-6-11.5Zm-2.2 12.2a2.5 2.5 0 0 0 2.2 2.3"
-              />
-            </svg>
-          </span>
+            <span class="animate-loader-icon-spin flex items-center justify-center drop-shadow-sm">
+              <!-- 水（清泉藍水滴） -->
+              <svg
+                v-if="util.key === 'water'"
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="var(--color-cat-water)"
+              >
+                <path
+                  d="M12 2.5C12 2.5 6 9.4 6 14a6 6 0 1 0 12 0c0-4.6-6-11.5-6-11.5Zm-2.2 12.2a2.5 2.5 0 0 0 2.2 2.3"
+                />
+              </svg>
 
-          <!-- 電費符號（暖電金閃電） -->
-          <span
-            class="border-cat-electricity/50 bg-surface-elevated animate-loader-icon-spin absolute -bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full border-2 shadow-[var(--shadow-elevated)] sm:h-16 sm:w-16"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              class="h-8 w-8 sm:h-9 sm:w-9"
-              fill="var(--color-cat-electricity)"
-            >
-              <path d="M13.2 2 4.5 13.4h6.3L9.8 22l9.7-12h-6.4L13.2 2Z" />
-            </svg>
-          </span>
+              <!-- 電（暖電金閃電） -->
+              <svg
+                v-else-if="util.key === 'electricity'"
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="var(--color-cat-electricity)"
+              >
+                <path d="M13.2 2 4.5 13.4h6.3L9.8 22l9.7-12h-6.4L13.2 2Z" />
+              </svg>
 
-          <!-- 瓦斯符號（焰橘紅火苗） -->
-          <span
-            class="border-cat-gas/45 bg-surface-elevated animate-loader-icon-spin absolute top-1/2 -left-6 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-[var(--shadow-card)] sm:h-14 sm:w-14"
-          >
-            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="var(--color-cat-gas)">
-              <path
-                d="M12.5 2.5c.8 3.1-1.2 5.2-2.6 6.8-1.4 1.6-2.4 3.1-2.4 5.1a5.5 5.5 0 0 0 11 0c0-3.5-2.3-5.9-3.6-8.1-.6 1.2-1.5 1.9-2.2 2.2.7-2 .9-4.1-.2-6Z"
-              />
-            </svg>
-          </span>
+              <!-- 瓦斯（焰橘紅火苗） -->
+              <svg
+                v-else-if="util.key === 'gas'"
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="var(--color-cat-gas)"
+              >
+                <path
+                  d="M12.5 2.5c.8 3.1-1.2 5.2-2.6 6.8-1.4 1.6-2.4 3.1-2.4 5.1a5.5 5.5 0 0 0 11 0c0-3.5-2.3-5.9-3.6-8.1-.6 1.2-1.5 1.9-2.2 2.2.7-2 .9-4.1-.2-6Z"
+                />
+              </svg>
 
-          <!-- 居家／管理費符號（社區綠房屋） -->
-          <span
-            class="border-cat-management/45 bg-surface-elevated animate-loader-icon-spin absolute top-1/2 -right-6 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 shadow-[var(--shadow-card)] sm:h-14 sm:w-14"
-          >
-            <svg viewBox="0 0 24 24" class="h-7 w-7" fill="var(--color-cat-management)">
-              <path d="M12 3 3 10.5h2.5V20h5v-5.5h3V20h5v-9.5H21L12 3Z" />
-            </svg>
+              <!-- 網路（光纖靛 Wi-Fi 波紋） -->
+              <svg
+                v-else-if="util.key === 'telecom'"
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="none"
+                stroke="var(--color-cat-telecom)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 9.5a13 13 0 0 1 18 0" />
+                <path d="M6.5 13a8.5 8.5 0 0 1 11 0" />
+                <path d="M10 16.5a4 4 0 0 1 4 0" />
+                <circle cx="12" cy="19.5" r="1.4" fill="var(--color-cat-telecom)" stroke="none" />
+              </svg>
+
+              <!-- 管理（社區綠大樓） -->
+              <svg
+                v-else-if="util.key === 'management'"
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="var(--color-cat-management)"
+              >
+                <path
+                  d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4h3a2 2 0 0 1 2 2v10h-2v-9h-3v9h-4v-4H9v4H4Zm4-14v2h2V7H8Zm4 0v2h2V7h-2Zm-4 4v2h2v-2H8Zm4 0v2h2v-2h-2Z"
+                />
+              </svg>
+
+              <!-- 房貸（沉穩岩藍房屋與金錢） -->
+              <svg
+                v-else
+                viewBox="0 0 24 24"
+                class="h-11 w-11 sm:h-13 sm:w-13"
+                fill="var(--color-cat-mortgage)"
+              >
+                <path
+                  d="M12 2.8 2.5 10.5h2.7V21h13.6V10.5h2.7L12 2.8Zm.9 14.4v1.1h-1.8v-1.1a3.2 3.2 0 0 1-2-.9l1-1.3c.5.4 1 .7 1.7.7.7 0 1.1-.3 1.1-.8 0-.4-.3-.7-1.3-1-1.4-.4-2.2-1-2.2-2.2 0-1.1.7-1.9 1.7-2.1V8.5h1.8v1.1c.7.1 1.3.4 1.7.8l-.9 1.2c-.4-.3-.9-.6-1.4-.6-.6 0-1 .3-1 .7 0 .4.4.6 1.4.9 1.4.4 2.1 1.1 2.1 2.3 0 1.1-.7 2-1.9 2.3Z"
+                />
+              </svg>
+            </span>
           </span>
         </div>
 
         <!-- 內圈逆時針公轉軌道（金幣衛星） -->
         <div
-          class="border-accent/40 animate-loader-orbit-reverse absolute inset-14 rounded-full border sm:inset-16"
+          class="border-accent/40 animate-loader-orbit-reverse absolute inset-16 rounded-full border sm:inset-18"
           aria-hidden="true"
         >
           <span
@@ -338,16 +394,12 @@ const flyingItems: readonly FlyingMoneyItem[] = [
           </span>
         </div>
 
-        <!-- 中央放大品牌 Logo 旋轉 -->
-        <div
-          class="border-brand/30 bg-surface-elevated relative z-10 flex h-28 w-28 items-center justify-center rounded-3xl border-2 shadow-[var(--shadow-elevated)] sm:h-32 sm:w-32"
-        >
-          <img
-            :src="logoUrl"
-            alt=""
-            class="animate-loader-logo-spin h-20 w-20 rounded-2xl sm:h-24 sm:w-24"
-          />
-        </div>
+        <!-- 中央放大品牌 Logo 旋轉（無底色與邊框） -->
+        <img
+          :src="logoUrl"
+          alt=""
+          class="animate-loader-logo-spin relative z-10 h-24 w-24 rounded-2xl drop-shadow-md sm:h-28 sm:w-28"
+        />
       </div>
 
       <p
@@ -356,7 +408,7 @@ const flyingItems: readonly FlyingMoneyItem[] = [
         振翔居家收支總覽
       </p>
       <p class="text-ink-secondary relative z-10 mt-1.5 text-sm">
-        正在整理帳本、水電開銷與互動圖表...
+        正在整理帳本、水電瓦斯網路管理與房貸圖表...
       </p>
 
       <!-- 2 秒平滑進度條 -->
