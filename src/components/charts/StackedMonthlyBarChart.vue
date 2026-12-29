@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { useStackedBarReveal } from '@/composables/useMotion';
 import type { ComputedMonthlyRecord, ExpenseCategoryKey } from '@/types/budget';
 import { EXPENSE_CATEGORIES, LIVING_CATEGORY_KEYS } from '@/utils/mortgage';
 import { formatCompactCurrency, formatCurrency } from '@/utils/formatters';
@@ -136,6 +137,11 @@ const hoveredColumn = computed(() => {
   if (hoveredIndex.value === null) return null;
   return columns.value[hoveredIndex.value] ?? null;
 });
+
+const barSignature = computed(() =>
+  columns.value.map((col) => `${col.record.id}:${col.total}:${col.segments.length}`).join('|'),
+);
+useStackedBarReveal(svgRef, barSignature);
 
 function updateTooltipPosition(idx: number): void {
   const containerEl = containerRef.value;
@@ -289,8 +295,11 @@ function handleScroll(): void {
               fill-opacity="0.55"
             />
             <rect
-              v-for="seg in col.segments"
+              v-for="(seg, segIdx) in col.segments"
               :key="seg.key"
+              data-bar-seg
+              :data-col-idx="idx"
+              :data-seg-idx="segIdx"
               :x="col.x"
               :y="seg.y"
               :width="col.width"
