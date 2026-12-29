@@ -4,6 +4,7 @@ import CategoryDonutChart from '@/components/charts/CategoryDonutChart.vue';
 import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useStickyTableHeader } from '@/composables/useMotion';
 import type {
   BudgetSummaryMetrics,
   CategoryShareItem,
@@ -31,6 +32,8 @@ const emit = defineEmits<{
 
 const expandedId = ref<string | null>(null);
 const chartIncludeMortgage = ref<boolean>(false);
+const tableWrapperRef = ref<HTMLDivElement | null>(null);
+useStickyTableHeader(tableWrapperRef);
 
 const totalColumnCount = computed(() => (props.editable ? 13 : 12));
 
@@ -48,85 +51,86 @@ function getMonthShares(record: ComputedMonthlyRecord): readonly CategoryShareIt
 </script>
 
 <template>
-  <!-- 表格模式（不限制高度，整頁捲動時表頭以 position: sticky 固定於頁首下方） -->
+  <!-- 表格模式（不限制高度，支援手機左右拖曳且整頁滑動時表頭固定於頁首下方） -->
   <div
     v-if="props.viewMode === 'table'"
-    class="border-border bg-surface overflow-x-clip rounded-[var(--radius-card)] border shadow-[var(--shadow-card)]"
+    ref="tableWrapperRef"
+    class="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border shadow-[var(--shadow-card)]"
   >
-    <table class="w-full border-collapse text-right text-sm">
+    <table class="w-full min-w-[920px] border-collapse text-right text-sm">
       <thead>
         <tr class="text-ink-secondary text-xs font-semibold">
           <th
-            class="bg-surface-muted sticky top-0 z-20 rounded-tl-[calc(var(--radius-card)-1px)] px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted rounded-tl-[calc(var(--radius-card)-1px)] px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)]"
           >
             年份/月份
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('electricity') && 'text-ink-muted/45'"
           >
             電費
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('water') && 'text-ink-muted/45'"
           >
             水費
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('gas') && 'text-ink-muted/45'"
           >
             瓦斯費
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('management') && 'text-ink-muted/45'"
           >
             管理費
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('telecom') && 'text-ink-muted/45'"
           >
             電信費
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('extra') && 'text-ink-muted/45'"
           >
             額外支出
           </th>
           <th
-            class="bg-brand-soft text-brand sticky top-0 z-20 px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-brand-soft text-brand px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
           >
             單月生活合計
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)]"
           >
             額外支出說明
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
           >
             年利率
           </th>
           <th
-            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!isSelected('mortgage') && 'text-ink-muted/45'"
           >
             房貸
           </th>
           <th
-            class="bg-surface-muted text-ink sticky top-0 z-20 px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted text-ink px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)]"
             :class="!props.editable && 'rounded-tr-[calc(var(--radius-card)-1px)]'"
           >
             含房貸總計
           </th>
           <th
             v-if="props.editable"
-            class="bg-surface-muted sticky top-0 z-20 rounded-tr-[calc(var(--radius-card)-1px)] px-3 py-3 text-center shadow-[inset_0_-1px_0_var(--color-border-strong)] lg:top-[68px]"
+            class="bg-surface-muted rounded-tr-[calc(var(--radius-card)-1px)] px-3 py-3 text-center shadow-[inset_0_-1px_0_var(--color-border-strong)]"
           >
             操作
           </th>
@@ -248,15 +252,15 @@ function getMonthShares(record: ComputedMonthlyRecord): readonly CategoryShareIt
             </td>
           </tr>
 
-          <!-- 點擊月份展開之當月支出圖表 -->
+          <!-- 點擊月份展開之當月支出圖表（手機版鎖定於可視寬度內，避免右側超出與上方空白） -->
           <tr
             v-if="expandedId === record.id"
             data-testid="ledger-month-chart-row"
             class="bg-canvas/70"
           >
-            <td :colspan="totalColumnCount" class="p-4 text-left sm:p-5">
+            <td :colspan="totalColumnCount" class="p-2.5 text-left sm:p-4">
               <div
-                class="border-border bg-surface animate-fade-slide-up rounded-[var(--radius-card)] border p-4 shadow-[var(--shadow-card)] sm:p-5"
+                class="border-border bg-surface animate-fade-slide-up sticky left-0 w-[calc(100vw-2.75rem)] max-w-full rounded-[var(--radius-card)] border p-3.5 shadow-[var(--shadow-card)] sm:p-5 lg:static lg:w-auto"
               >
                 <div
                   class="border-border/70 mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3"

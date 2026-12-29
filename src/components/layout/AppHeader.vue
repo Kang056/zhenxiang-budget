@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -22,6 +22,31 @@ const emit = defineEmits<{
 }>();
 
 const route = useRoute();
+const headerRef = ref<HTMLElement | null>(null);
+let resizeObserver: ResizeObserver | null = null;
+
+function syncHeaderHeightVar(): void {
+  if (typeof document === 'undefined' || !headerRef.value) return;
+  const height = Math.round(headerRef.value.getBoundingClientRect().height);
+  if (height > 0) {
+    document.documentElement.style.setProperty('--app-header-height', `${height}px`);
+  }
+}
+
+onMounted(() => {
+  syncHeaderHeightVar();
+  if (typeof ResizeObserver !== 'undefined' && headerRef.value) {
+    resizeObserver = new ResizeObserver(syncHeaderHeightVar);
+    resizeObserver.observe(headerRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+});
 
 const navItems = [
   { to: '/', label: '總覽儀表板' },
@@ -53,19 +78,26 @@ const statusBadge = computed<{
 
 <template>
   <header
+    ref="headerRef"
     class="border-border bg-surface/95 sticky top-0 z-40 border-b backdrop-blur-xs lg:h-[68px]"
   >
     <div
-      class="mx-auto flex h-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:py-0"
+      class="mx-auto flex h-full max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:gap-3 sm:px-6 lg:py-0"
     >
       <RouterLink
         to="/"
-        class="focus-visible:outline-brand flex items-center gap-3 focus-visible:outline-2"
+        class="focus-visible:outline-brand flex items-center gap-2.5 focus-visible:outline-2 sm:gap-3"
       >
-        <img :src="logoUrl" alt="振翔富琚支出總覽 Logo" class="h-9 w-9 shrink-0 rounded-lg" />
+        <img
+          :src="logoUrl"
+          alt="振翔富琚支出總覽 Logo"
+          class="h-8 w-8 shrink-0 rounded-lg sm:h-9 sm:w-9"
+        />
         <div>
-          <div class="flex items-center gap-2">
-            <span class="text-ink font-serif text-lg font-bold tracking-tight">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span
+              class="text-ink font-serif text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
+            >
               振翔富琚支出總覽
             </span>
             <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">

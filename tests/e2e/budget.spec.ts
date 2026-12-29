@@ -246,7 +246,10 @@ test.describe('振翔富琚支出總覽端到端驗收', () => {
     const trendChart = page.getByRole('img', { name: '生活開銷單月波動趨勢圖' });
     const trendTooltip = page.getByTestId('trend-line-tooltip');
     await expect(trendTooltip).toBeHidden();
-    await trendChart.getByLabel('2026/05 $10,558').hover();
+    const trendTarget = trendChart.getByLabel('2026/05 $10,558');
+    await trendTarget.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    await trendTarget.hover();
     await expect(trendTooltip).toBeVisible();
     await expect(trendTooltip).toContainText('2026/05');
     await expect(trendTooltip).toContainText('$10,558');
@@ -344,5 +347,68 @@ test.describe('振翔富琚支出總覽端到端驗收', () => {
 
     // 全程不得有任何執行期錯誤或 console error
     expect(runtimeErrors).toEqual([]);
+  });
+
+  test('手機版視窗下表格應可水平拖曳、滑動時表頭固定於頁首下方且展開圖表不超出畫面', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockSheetFallback(page);
+    await page.goto('/#/ledger');
+    await waitLoaderHidden(page);
+
+    // 1. 驗證表格可水平拖曳查看右方欄位（不限制表格高度）
+    const scrollInfo = await page.evaluate(() => {
+      const table = document.querySelector('table');
+      const wrapper = table?.parentElement;
+      if (!wrapper) return null;
+      wrapper.scrollLeft = 240;
+      return {
+        scrollWidth: wrapper.scrollWidth,
+        clientWidth: wrapper.clientWidth,
+        scrollLeft: wrapper.scrollLeft,
+      };
+    });
+    expect(scrollInfo).not.toBeNull();
+    if (scrollInfo) {
+      expect(scrollInfo.scrollWidth).toBeGreaterThan(scrollInfo.clientWidth);
+      expect(scrollInfo.scrollLeft).toBeGreaterThan(0);
+    }
+
+    // 重置水平捲動並往下捲動至表格中段，驗證表頭仍固定於頁首正下方不消失
+    await page.evaluate(() => {
+      const table = document.querySelector('table');
+      if (table?.parentElement) table.parentElement.scrollLeft = 0;
+      if (table) {
+        const tableDocTop = table.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, tableDocTop + 180);
+      }
+    });
+    await page.waitForTimeout(150);
+
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const header = document.querySelector('header');
+          const thead = document.querySelector('table thead');
+          if (!header || !thead) return 999;
+          return Math.abs(
+            thead.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+          );
+        });
+      })
+      .toBeLessThanOrEqual(4);
+
+    // 2. 點擊月份展開當月支出圖表，驗證圖表卡片完整顯示於手機 390px 畫面內
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await page.getByText('2026/11', { exact: true }).click();
+    const chartCard = page.getByTestId('ledger-month-chart-row').locator('div').first();
+    await expect(chartCard).toBeVisible();
+    const cardBox = await chartCard.boundingBox();
+    expect(cardBox).not.toBeNull();
+    if (cardBox) {
+      expect(cardBox.x).toBeGreaterThanOrEqual(0);
+      expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(392);
+    }
   });
 });
