@@ -18,7 +18,7 @@ const props = defineProps<Props>();
     >
       <div class="space-y-1">
         <p class="text-ink font-medium">
-          振翔居家收支總覽 — 嚴格五層前端架構・自動同步 Google Sheets 試算表
+          振翔富琚支出總覽 — 嚴格五層前端架構・自動同步 Google Sheets 試算表
         </p>
         <p class="text-ink-muted">
           <template v-if="props.syncState.source === 'sheet' && props.syncState.lastSyncedAt">
