@@ -9,11 +9,13 @@ interface Props {
   items: readonly CategoryShareItem[];
   title?: string;
   centerLabel?: string;
+  compact?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   title: '支出結構佔比',
   centerLabel: '區間合計',
+  compact: false,
 });
 
 const hoveredKey = ref<string | null>(null);
@@ -126,10 +128,14 @@ function handleLeave(): void {
 
     <div
       ref="wrapperRef"
-      class="relative grid grid-cols-1 items-center gap-4 sm:grid-cols-[200px_1fr] sm:gap-6"
+      class="relative grid grid-cols-1 items-center"
+      :class="props.compact ? 'gap-3' : 'gap-4 sm:grid-cols-[200px_1fr] sm:gap-6'"
     >
       <div
-        class="relative mx-auto flex h-[164px] w-[164px] items-center justify-center sm:h-[196px] sm:w-[196px]"
+        class="relative mx-auto flex items-center justify-center"
+        :class="
+          props.compact ? 'h-[152px] w-[152px]' : 'h-[164px] w-[164px] sm:h-[196px] sm:w-[196px]'
+        "
       >
         <svg
           ref="svgRef"
