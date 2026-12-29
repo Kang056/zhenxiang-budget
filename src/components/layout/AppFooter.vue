@@ -31,7 +31,7 @@ const props = defineProps<Props>();
             離線基準快照 {{ props.snapshotDate }}｜最近更新：{{ props.updatedAt.slice(0, 10) }}
           </template>
           <span v-if="props.syncState.status === 'error'" class="text-accent ml-2">
-            （線上同步暫時無法連線，已使用本機資料）
+            （{{ props.syncState.errorMessage ?? '線上同步暫時無法連線，已使用本機資料' }}）
           </span>
         </p>
       </div>
