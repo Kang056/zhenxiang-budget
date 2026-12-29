@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import CategoryDonutChart from '@/components/charts/CategoryDonutChart.vue';
 import StackedMonthlyBarChart from '@/components/charts/StackedMonthlyBarChart.vue';
 import ExpenseEditorModal from '@/components/ledger/ExpenseEditorModal.vue';
+import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
@@ -337,7 +338,7 @@ const scopeTabs = [
             </div>
             <div class="flex items-center gap-3">
               <span class="text-ink font-serif font-bold tabular-nums">
-                {{ formatCurrency(rec.grandTotal) }}
+                <BaseAnimatedCurrency :amount="rec.grandTotal" />
               </span>
               <BaseButton
                 v-if="editMode.isEditMode.value"
