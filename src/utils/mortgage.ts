@@ -4,6 +4,7 @@ import type {
   ExpenseCategoryMeta,
   LivingCategoryKey,
   MonthlyExpenseRecord,
+  MortgageAmortizationSummary,
   MortgageConfig,
   MortgageSensitivityRow,
 } from '@/types/budget';
@@ -207,4 +208,91 @@ export function buildMortgageSensitivityTable(
         diffFromBaseMonthly: monthlyPayment - baseMonthly,
       };
     });
+}
+
+/**
+ * 依本息平均攤還逐期試算 30 年房貸總額、已繳金額與剩餘金額（拆分為本金與利息）：
+ * - 已填寫利率期數採當期利率；尚未填寫利率之未來期數採 fallbackRate（最新已知利率）推估長期利息
+ * - 確保 paidPrincipal + remainingPrincipal 精準等於貸款總本金
+ */
+export function computeMortgageAmortizationSummary(
+  records: readonly ComputedMonthlyRecord[],
+  config: MortgageConfig,
+  fallbackRate: number,
+): MortgageAmortizationSummary {
+  const inTermRecords = [...records]
+    .filter((rec) => rec.periodIndex !== null)
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  const totalPeriods = config.totalMonths;
+  const totalPrincipal = Math.max(0, Math.round(config.principal));
+  let paidPeriods = 0;
+  let paidPrincipal = 0;
+  let paidInterest = 0;
+  let remainingPrincipalAcc = 0;
+  let remainingInterestAcc = 0;
+  let balance = totalPrincipal;
+
+  const periodCount = Math.max(totalPeriods, inTermRecords.length);
+
+  for (let i = 0; i < periodCount; i += 1) {
+    const rec = inTermRecords[i];
+    const isLastPeriod = i === periodCount - 1;
+    const isPaid = rec ? rec.hasLivingExpense : false;
+
+    const effectiveRate =
+      rec && rec.mortgageRate !== null && rec.mortgageRate > 0 ? rec.mortgageRate : fallbackRate;
+
+    const monthlyPayment =
+      rec && (rec.mortgageOverride !== null || (rec.mortgageRate !== null && rec.mortgageRate > 0))
+        ? rec.mortgageAmount
+        : calculateMonthlyMortgage(effectiveRate, config);
+
+    const interest =
+      balance > 0 && effectiveRate > 0 ? Math.round(balance * (effectiveRate / 12)) : 0;
+    const principalPart = isLastPeriod
+      ? balance
+      : Math.min(balance, Math.max(0, monthlyPayment - interest));
+
+    balance = Math.max(0, balance - principalPart);
+
+    if (isPaid) {
+      paidPeriods += 1;
+      paidPrincipal += principalPart;
+      paidInterest += interest;
+    } else {
+      remainingPrincipalAcc += principalPart;
+      remainingInterestAcc += interest;
+    }
+  }
+
+  const paidAmount = paidPrincipal + paidInterest;
+  const remainingAmount = remainingPrincipalAcc + remainingInterestAcc;
+  const totalInterest = paidInterest + remainingInterestAcc;
+  const totalAmount = totalPrincipal + totalInterest;
+  const remainingPeriods = Math.max(0, totalPeriods - paidPeriods);
+
+  const periodProgressPercent =
+    totalPeriods > 0 ? Math.min(100, Math.round((paidPeriods / totalPeriods) * 1000) / 10) : 0;
+  const principalProgressPercent =
+    totalPrincipal > 0
+      ? Math.min(100, Math.round((paidPrincipal / totalPrincipal) * 1000) / 10)
+      : 0;
+
+  return {
+    totalPeriods,
+    paidPeriods,
+    remainingPeriods,
+    totalPrincipal,
+    totalInterest,
+    totalAmount,
+    paidPrincipal,
+    paidInterest,
+    paidAmount,
+    remainingPrincipal: remainingPrincipalAcc,
+    remainingInterest: remainingInterestAcc,
+    remainingAmount,
+    principalProgressPercent,
+    periodProgressPercent,
+  };
 }

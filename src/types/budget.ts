@@ -163,6 +163,24 @@ export interface MortgageSensitivityRow {
   readonly diffFromBaseMonthly: number;
 }
 
+/** 30 年房貸本金／利息逐期攤銷進度彙總 */
+export interface MortgageAmortizationSummary {
+  readonly totalPeriods: number;
+  readonly paidPeriods: number;
+  readonly remainingPeriods: number;
+  readonly totalPrincipal: number;
+  readonly totalInterest: number;
+  readonly totalAmount: number;
+  readonly paidPrincipal: number;
+  readonly paidInterest: number;
+  readonly paidAmount: number;
+  readonly remainingPrincipal: number;
+  readonly remainingInterest: number;
+  readonly remainingAmount: number;
+  readonly principalProgressPercent: number;
+  readonly periodProgressPercent: number;
+}
+
 /** AES-256-GCM 加密載荷（搭配 PBKDF2-SHA256 金鑰衍生） */
 export interface AesGcmVaultPayload {
   readonly algorithm: 'AES-256-GCM';
