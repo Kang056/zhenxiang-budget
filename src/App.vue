@@ -35,14 +35,16 @@ function triggerLoader(durationMs: number): void {
   }, durationMs);
 }
 
+const LOADER_DURATION_MS = 2000;
+
 const removeBeforeEach = router.beforeEach((to, from) => {
   if (to.path !== from.path) {
-    triggerLoader(380);
+    triggerLoader(LOADER_DURATION_MS);
   }
 });
 
 onMounted(() => {
-  triggerLoader(420);
+  triggerLoader(LOADER_DURATION_MS);
   // 每次載入應用時自動從 Google Sheets 原始試算表同步最新資料
   void store.syncFromGoogleSheets({ silent: true });
 });

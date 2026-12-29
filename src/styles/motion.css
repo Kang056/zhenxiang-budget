@@ -1,12 +1,53 @@
-@keyframes loaderPulse {
-  0%,
-  100% {
-    opacity: 0.85;
-    transform: scale(0.96);
+@keyframes loaderLogoSpin {
+  from {
+    transform: rotate(0deg);
   }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loaderOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loaderIconSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes moneyFlyUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 72px, 0) scale(0.75) rotate(-14deg);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fly-drift, 0px), -180px, 0) scale(1.08) rotate(22deg);
+  }
+}
+
+@keyframes loaderProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -21,8 +62,26 @@
   }
 }
 
-.animate-loader-pulse {
-  animation: loaderPulse 1.4s ease-in-out infinite;
+.animate-loader-logo-spin {
+  animation: loaderLogoSpin 2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.animate-loader-orbit {
+  animation: loaderOrbitSpin 2s linear infinite;
+}
+
+.animate-loader-icon-spin {
+  animation: loaderIconSpin 1.6s linear infinite;
+}
+
+.animate-money-fly-up {
+  animation: moneyFlyUp 1.85s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-loader-progress {
+  transform-origin: left center;
+  animation: loaderProgressFill 2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
 }
 
 .animate-fade-slide-up {
@@ -40,7 +99,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-loader-pulse,
+  .animate-loader-logo-spin,
+  .animate-loader-orbit,
+  .animate-loader-icon-spin,
+  .animate-money-fly-up,
+  .animate-loader-progress,
   .animate-fade-slide-up {
     animation: none;
   }

@@ -81,7 +81,7 @@ function handleExportFilteredCsv(): void {
 
 <template>
   <div ref="pageRef" class="space-y-6">
-    <header data-reveal class="flex flex-wrap items-end justify-between gap-4">
+    <header data-reveal="text-fly" class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-ink font-serif text-2xl font-bold sm:text-3xl">月度帳本與多維度篩選</h1>
         <p class="text-ink-secondary mt-1 text-sm">
@@ -130,7 +130,7 @@ function handleExportFilteredCsv(): void {
     </header>
 
     <!-- 多維度篩選器 -->
-    <div data-reveal>
+    <div data-reveal="zoom-pop">
       <LedgerFilterBar
         :filter="filter"
         :available-years="store.availableYears.value"
@@ -153,7 +153,10 @@ function handleExportFilteredCsv(): void {
     </div>
 
     <!-- 篩選即時統計摘要 -->
-    <section data-reveal class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section
+      data-reveal="stagger-cards"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    >
       <BaseStatTile
         label="所選項目合計"
         :value="formatCurrency(summaryMetrics.totalSelected)"
@@ -189,7 +192,7 @@ function handleExportFilteredCsv(): void {
     </section>
 
     <!-- 帳本主列表 -->
-    <section data-reveal>
+    <section data-reveal="fade-up">
       <LedgerTable
         v-if="filteredRecords.length > 0"
         :records="filteredRecords"
