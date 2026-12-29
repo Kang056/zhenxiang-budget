@@ -52,17 +52,37 @@
 @keyframes moneyFlyUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, 42vh, 0) scale(0.75) rotate(-18deg);
+    transform: translate3d(0, 56vh, 0) scale(0.82) rotate(-10deg);
   }
-  16% {
+  12% {
     opacity: 0.96;
   }
-  78% {
-    opacity: 0.88;
+  84% {
+    opacity: 0.92;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--fly-drift, 0px), -62vh, 0) scale(1.18) rotate(26deg);
+    transform: translate3d(var(--fly-drift, 0px), -60vh, 0) scale(1.1) rotate(12deg);
+  }
+}
+
+@keyframes wingFlapLeft {
+  0%,
+  100% {
+    transform: rotate(-18deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(22deg) scaleY(0.82);
+  }
+}
+
+@keyframes wingFlapRight {
+  0%,
+  100% {
+    transform: rotate(18deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(-22deg) scaleY(0.82);
   }
 }
 
@@ -122,8 +142,20 @@
 }
 
 .animate-money-fly-up {
-  animation: moneyFlyUp 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  animation: moneyFlyUp 3.8s linear infinite;
   will-change: transform, opacity;
+}
+
+.animate-wing-left {
+  transform-box: fill-box;
+  transform-origin: 100% 55%;
+  animation: wingFlapLeft 0.42s ease-in-out infinite;
+}
+
+.animate-wing-right {
+  transform-box: fill-box;
+  transform-origin: 0% 55%;
+  animation: wingFlapRight 0.42s ease-in-out infinite;
 }
 
 .animate-loader-progress {
@@ -157,6 +189,8 @@
   .animate-loader-icon-spin,
   .animate-loader-halo,
   .animate-money-fly-up,
+  .animate-wing-left,
+  .animate-wing-right,
   .animate-loader-progress,
   .animate-currency-pop,
   .animate-fade-slide-up {
