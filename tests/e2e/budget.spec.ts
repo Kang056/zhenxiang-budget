@@ -24,6 +24,47 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await expect(page.getByText('$107,717').first()).toBeVisible(); // 已入帳生活開銷合計 (25237 + 61668 + 20812)
     await expect(page.getByText('$1,043 / 月')).toBeVisible();
 
+    // 驗證月度開銷堆疊長條圖 hover 時於長條旁顯示浮動明細視窗（非固定頂端列）
+    const stackedChart = page.getByRole('img', { name: '月度開銷堆疊長條圖' });
+    const tooltip = page.getByTestId('stacked-bar-tooltip');
+    await expect(tooltip).toBeHidden();
+
+    const bar202512 = stackedChart.getByLabel('2025/12 合計 $4,414');
+    await bar202512.hover();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText('2025/12');
+    await expect(tooltip).toContainText('合計 $4,414');
+    await expect(tooltip).toContainText('電費');
+    await expect(tooltip).toContainText('$1,927');
+
+    // 驗證浮動視窗位於圖表範圍內且貼近長條右側
+    const chartBox = await stackedChart.boundingBox();
+    const barBox = await bar202512.boundingBox();
+    const tooltipBox = await tooltip.boundingBox();
+    expect(chartBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    expect(tooltipBox).not.toBeNull();
+    if (chartBox && barBox && tooltipBox) {
+      expect(tooltipBox.x).toBeGreaterThanOrEqual(barBox.x + barBox.width);
+      expect(tooltipBox.y).toBeGreaterThanOrEqual(chartBox.y);
+      expect(tooltipBox.x + tooltipBox.width).toBeLessThanOrEqual(chartBox.x + chartBox.width + 2);
+    }
+
+    // 驗證最右側長條（2027/01）自動翻轉至左側且不超出圖表右界
+    const bar202701 = stackedChart.getByLabel('2027/01 合計 $20,812');
+    await bar202701.hover();
+    await expect(tooltip).toContainText('2027/01');
+    const rightBarBox = await bar202701.boundingBox();
+    const flippedTooltipBox = await tooltip.boundingBox();
+    if (chartBox && rightBarBox && flippedTooltipBox) {
+      expect(flippedTooltipBox.x + flippedTooltipBox.width).toBeLessThanOrEqual(rightBarBox.x);
+      expect(flippedTooltipBox.x).toBeGreaterThanOrEqual(chartBox.x - 2);
+    }
+
+    // 滑鼠移開長條後浮動視窗應隱藏
+    await page.getByRole('heading', { name: '居家開銷與房貸總覽儀表板' }).hover();
+    await expect(tooltip).toBeHidden();
+
     const nav = page.getByRole('navigation', { name: '主要導覽' });
 
     // 切換至歷年統計與圖表
