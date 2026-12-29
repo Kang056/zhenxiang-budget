@@ -21,7 +21,7 @@ import {
 } from '@/utils/budgetStats';
 import { generateMonthlyRecordsCsv, triggerTextFileDownload } from '@/utils/exporters';
 import { formatCurrency, formatInterestRate } from '@/utils/formatters';
-import { LIVING_CATEGORY_KEYS } from '@/utils/mortgage';
+import { computeMortgageAmortizationSummary, LIVING_CATEGORY_KEYS } from '@/utils/mortgage';
 
 const router = useRouter();
 const store = useBudgetStore();
@@ -69,19 +69,17 @@ const recentActiveRecords = computed(() =>
     .slice(0, 6),
 );
 
-const paidPeriodCount = computed(
-  () => store.computedMonthlyRecords.value.filter((rec) => rec.hasLivingExpense).length,
-);
-
 const missingRateCount = computed(
   () => store.monthlyRecords.value.filter((rec) => rec.mortgageRate === null).length,
 );
 
-const mortgageProgressPercent = computed(() => {
-  const total = store.mortgageConfig.value.totalMonths;
-  if (total <= 0) return 0;
-  return Math.min(100, Math.round((paidPeriodCount.value / total) * 1000) / 10);
-});
+const mortgageSummary = computed(() =>
+  computeMortgageAmortizationSummary(
+    store.computedMonthlyRecords.value,
+    store.mortgageConfig.value,
+    store.latestKnownMortgageRate.value,
+  ),
+);
 
 function openEditModal(record: ComputedMonthlyRecord): void {
   if (!editMode.isEditMode.value) {
@@ -358,20 +356,118 @@ const scopeTabs = [
       <div class="space-y-6">
         <!-- 房貸進度與未設利率健檢 -->
         <BaseCard data-reveal="slide-right" padding="md">
-          <h2 class="text-ink font-serif text-lg font-bold">30 年房貸進度與利率健檢</h2>
-          <div class="mt-3 space-y-3">
-            <div class="text-ink-secondary flex items-center justify-between text-xs tabular-nums">
-              <span
-                >已入帳紀錄月份：{{ paidPeriodCount }} /
-                {{ store.mortgageConfig.value.totalMonths }} 期</span
-              >
-              <span class="text-brand font-semibold">{{ mortgageProgressPercent }}%</span>
-            </div>
-            <div class="bg-surface-muted h-2.5 w-full overflow-hidden rounded-full">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-ink font-serif text-lg font-bold">30 年房貸進度與利率健檢</h2>
+            <BaseBadge tone="neutral">
+              估算利率 {{ formatInterestRate(store.latestKnownMortgageRate.value) }}
+            </BaseBadge>
+          </div>
+
+          <div class="mt-3 space-y-4">
+            <!-- 期數與本金償還雙進度條 -->
+            <div class="space-y-2">
               <div
-                class="bg-brand h-full rounded-full transition-all duration-300"
-                :style="{ width: `${Math.max(2, mortgageProgressPercent)}%` }"
-              />
+                class="text-ink-secondary flex items-center justify-between text-xs tabular-nums"
+              >
+                <span>
+                  已繳期數：{{ mortgageSummary.paidPeriods }} /
+                  {{ mortgageSummary.totalPeriods }} 期（剩餘
+                  {{ mortgageSummary.remainingPeriods }} 期）
+                </span>
+                <span class="text-brand font-semibold">
+                  {{ mortgageSummary.periodProgressPercent }}%
+                </span>
+              </div>
+              <div class="bg-surface-muted h-2.5 w-full overflow-hidden rounded-full">
+                <div
+                  class="bg-brand h-full rounded-full transition-all duration-300"
+                  :style="{ width: `${Math.max(2, mortgageSummary.periodProgressPercent)}%` }"
+                />
+              </div>
+              <div
+                class="text-ink-muted flex items-center justify-between text-[11px] tabular-nums"
+              >
+                <span>本金償還進度</span>
+                <span class="text-ink-secondary font-medium">
+                  {{ mortgageSummary.principalProgressPercent }}%
+                </span>
+              </div>
+            </div>
+
+            <!-- 房貸總額 / 已繳金額 / 剩餘金額（本金與利息明細） -->
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div
+                class="border-border bg-surface-muted/45 rounded-[var(--radius-control)] border p-3 text-xs tabular-nums"
+              >
+                <p class="text-ink-secondary font-medium">房貸總額（30 年預估）</p>
+                <p class="text-ink mt-1 font-serif text-base font-bold">
+                  <BaseAnimatedCurrency :amount="mortgageSummary.totalAmount" />
+                </p>
+                <div class="border-border/70 mt-2 space-y-0.5 border-t pt-1.5 text-[11px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-muted">本金</span>
+                    <span class="text-ink font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.totalPrincipal" />
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-muted">利息</span>
+                    <span class="text-accent font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.totalInterest" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="border-brand/25 bg-brand-soft/45 rounded-[var(--radius-control)] border p-3 text-xs tabular-nums"
+              >
+                <p class="text-brand font-medium">
+                  已繳金額（{{ mortgageSummary.paidPeriods }} 期）
+                </p>
+                <p class="text-brand mt-1 font-serif text-base font-bold">
+                  <BaseAnimatedCurrency :amount="mortgageSummary.paidAmount" />
+                </p>
+                <div class="border-brand/20 mt-2 space-y-0.5 border-t pt-1.5 text-[11px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-secondary">本金</span>
+                    <span class="text-ink font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.paidPrincipal" />
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-secondary">利息</span>
+                    <span class="text-accent font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.paidInterest" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="border-border bg-surface-muted/45 rounded-[var(--radius-control)] border p-3 text-xs tabular-nums"
+              >
+                <p class="text-ink-secondary font-medium">
+                  剩餘金額（{{ mortgageSummary.remainingPeriods }} 期）
+                </p>
+                <p class="text-ink mt-1 font-serif text-base font-bold">
+                  <BaseAnimatedCurrency :amount="mortgageSummary.remainingAmount" />
+                </p>
+                <div class="border-border/70 mt-2 space-y-0.5 border-t pt-1.5 text-[11px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-muted">本金</span>
+                    <span class="text-ink font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.remainingPrincipal" />
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-ink-muted">利息</span>
+                    <span class="text-accent font-medium">
+                      <BaseAnimatedCurrency :amount="mortgageSummary.remainingInterest" />
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div
@@ -382,9 +478,9 @@ const scopeTabs = [
                 偵測到 {{ missingRateCount }} 期未來月份尚未設定房貸年利率
               </p>
               <p class="text-ink-secondary mt-1">
-                原試算表對未填利率月份採無息本金 $17,362 計算；您可一鍵將最新已知利率（{{
+                上方長期總額與剩餘利息已先以最新已知利率（{{
                   formatInterestRate(store.latestKnownMortgageRate.value)
-                }}）套用至所有未設定月份以更貼近真實長期估算。
+                }}）推估；原試算表未填利率月份則以無息本金 $17,362 計算。
               </p>
               <BaseButton
                 v-if="editMode.isEditMode.value"

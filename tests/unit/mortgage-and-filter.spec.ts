@@ -4,6 +4,8 @@ import { createDefaultFilterState, filterAndSortMonthlyRecords } from '@/utils/b
 import {
   buildMortgageSensitivityTable,
   calculateMonthlyMortgage,
+  computeMonthlyRecord,
+  computeMortgageAmortizationSummary,
   getMortgagePeriodIndex,
 } from '@/utils/mortgage';
 
@@ -31,6 +33,22 @@ describe('房貸 PMT 試算引擎與多維度篩選行為驗證', () => {
     const plusOneStep = rows.find((r) => Math.abs(r.rate - 0.02725) < 1e-6);
     expect(plusOneStep?.monthlyPayment).toBe(25433);
     expect(plusOneStep?.diffFromBaseMonthly).toBe(411);
+  });
+
+  it('30 年房貸本金與利息逐期攤銷彙總應滿足總額、已繳與剩餘恆等式', () => {
+    const computed = BUDGET_BASELINE.monthlyRecords.map((rec) => computeMonthlyRecord(rec, config));
+    const summary = computeMortgageAmortizationSummary(computed, config, 0.0264);
+
+    expect(summary.totalPeriods).toBe(360);
+    expect(summary.paidPeriods).toBe(20);
+    expect(summary.remainingPeriods).toBe(340);
+    expect(summary.totalPrincipal).toBe(6250000);
+    expect(summary.paidPrincipal + summary.remainingPrincipal).toBe(summary.totalPrincipal);
+    expect(summary.paidInterest + summary.remainingInterest).toBe(summary.totalInterest);
+    expect(summary.paidAmount + summary.remainingAmount).toBe(summary.totalAmount);
+    expect(summary.paidPrincipal).toBeGreaterThan(0);
+    expect(summary.paidInterest).toBeGreaterThan(0);
+    expect(summary.remainingInterest).toBeGreaterThan(summary.paidInterest);
   });
 
   it('應支援依日期區間、支出項目、關鍵字模糊搜尋與金額排序且不修改原陣列', () => {
