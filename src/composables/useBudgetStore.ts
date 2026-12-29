@@ -241,62 +241,6 @@ export function useBudgetStore() {
     return updatedCount;
   }
 
-  /** 新增或更新年度固定支出項目 */
-  function upsertAnnualExpense(item: AnnualFixedExpense): void {
-    const next = [...annualExpensesRef.value];
-    const index = next.findIndex((existing) => existing.id === item.id);
-    if (index >= 0) {
-      next[index] = { ...item };
-    } else {
-      next.push({ ...item });
-    }
-    annualExpensesRef.value = next;
-    persistState();
-    showToast(`已儲存年度項目「${item.name}」`);
-  }
-
-  /** 刪除年度固定支出項目 */
-  function deleteAnnualExpense(id: string): void {
-    const target = annualExpensesRef.value.find((item) => item.id === id);
-    annualExpensesRef.value = annualExpensesRef.value.filter((item) => item.id !== id);
-    persistState();
-    showToast(target ? `已刪除年度項目「${target.name}」` : '已刪除年度項目');
-  }
-
-  /** 將單筆年度支出快速入帳至指定年份對應月份之「額外支出」 */
-  function applyAnnualExpenseToMonth(expense: AnnualFixedExpense, targetYear: number): boolean {
-    const targetId = `${String(targetYear).padStart(4, '0')}/${String(expense.dueMonth).padStart(2, '0')}`;
-    const existing = monthlyRecordsRef.value.find((rec) => rec.id === targetId);
-    const noteEntry = `${expense.name} $${expense.annualAmount.toLocaleString('zh-TW')}`;
-
-    if (existing) {
-      const mergedNote =
-        existing.extraNote === '' ? noteEntry : `${existing.extraNote}；${noteEntry}`;
-      upsertMonthlyRecord({
-        ...existing,
-        extra: existing.extra + expense.annualAmount,
-        extraNote: mergedNote,
-      });
-      return true;
-    }
-
-    upsertMonthlyRecord({
-      id: targetId,
-      year: targetYear,
-      month: expense.dueMonth,
-      electricity: 0,
-      water: 0,
-      gas: 0,
-      management: 0,
-      telecom: 0,
-      extra: expense.annualAmount,
-      extraNote: noteEntry,
-      mortgageRate: latestKnownMortgageRate.value,
-      mortgageOverride: null,
-    });
-    return true;
-  }
-
   /** 產生完整 JSON 備份字串 */
   function exportBackupJson(): string {
     const payload: BudgetPersistedState = {
@@ -430,9 +374,6 @@ export function useBudgetStore() {
     upsertMonthlyRecord,
     deleteMonthlyRecord,
     fillMissingMortgageRates,
-    upsertAnnualExpense,
-    deleteAnnualExpense,
-    applyAnnualExpenseToMonth,
     exportBackupJson,
     importBackupJson,
     syncFromGoogleSheets,
