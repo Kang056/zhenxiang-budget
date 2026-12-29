@@ -4,10 +4,71 @@ async function waitLoaderHidden(page: import('@playwright/test').Page): Promise<
   await expect(page.getByTestId('route-loader')).toBeHidden({ timeout: 5000 });
 }
 
+/** 模擬無法讀取線上試算表（安全降級至基準或本機資料，且不觸發瀏覽器 HTTP 錯誤日誌） */
+async function mockSheetFallback(page: import('@playwright/test').Page): Promise<void> {
+  await page.route('https://docs.google.com/spreadsheets/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: '<html><body>offline-fallback</body></html>',
+    });
+  });
+}
+
 test.describe('振翔居家收支總覽端到端驗收', () => {
+  test('每次載入頁面應自動從原始 Google Sheets 試算表同步最新數據並支援手動重新同步', async ({
+    page,
+  }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (err) => runtimeErrors.push(err.message));
+
+    let syncRound = 1;
+    await page.route('https://docs.google.com/spreadsheets/**', async (route) => {
+      const url = new URL(route.request().url());
+      const sheetName = url.searchParams.get('sheet');
+      if (sheetName === '總表') {
+        const extraAmount = syncRound === 1 ? '$8,888' : '$9,999';
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/csv; charset=utf-8',
+          body: [
+            '年份/月份,電費,水費,瓦斯費,管理費,電信費,額外支出,單月合計,額外支出說明,年利率,房貸,單月含房貸合計',
+            `2025/06,"$1,000","$0","$0","$1,488","$0","${extraAmount}","$11,376","試算表即時同步測試","2.60%","$25,022","$36,398"`,
+          ].join('\n'),
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/csv; charset=utf-8',
+        body: [
+          '類別,項目,年繳金額,繳費月份,月平均金額 (年繳金額/12)',
+          '稅,房屋稅,"$7,200",5月,"$600"',
+        ].join('\n'),
+      });
+    });
+
+    await page.goto('/');
+    await waitLoaderHidden(page);
+
+    // 應自動同步並更新為試算表最新數據（1000 + 1488 + 8888 = 11376，年度月均 7200/12 = 600）
+    await expect(page.getByTestId('data-source-badge')).toContainText('試算表即時同步');
+    await expect(page.getByText('$11,376').first()).toBeVisible();
+    await expect(page.getByText('$600 / 月')).toBeVisible();
+
+    // 手動點擊「同步試算表」可再次拉取最新異動（1000 + 1488 + 9999 = 12487）
+    syncRound = 2;
+    await page.getByTestId('sync-sheet-button').click();
+    await expect(page.getByText('$12,487').first()).toBeVisible();
+
+    expect(runtimeErrors).toEqual([]);
+  });
+
   test('預設應為檢視模式並隱藏編輯功能，且可正常瀏覽四大頁面與 KPI', async ({ page }) => {
     const runtimeErrors: string[] = [];
     page.on('pageerror', (err) => runtimeErrors.push(err.message));
+    await mockSheetFallback(page);
 
     await page.goto('/');
     await waitLoaderHidden(page);
@@ -95,6 +156,7 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
         runtimeErrors.push(msg.text());
       }
     });
+    await mockSheetFallback(page);
 
     await page.goto('/#/ledger');
     await waitLoaderHidden(page);

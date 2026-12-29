@@ -43,6 +43,8 @@ const removeBeforeEach = router.beforeEach((to, from) => {
 
 onMounted(() => {
   triggerLoader(420);
+  // 每次載入應用時自動從 Google Sheets 原始試算表同步最新資料
+  void store.syncFromGoogleSheets({ silent: true });
 });
 
 onBeforeUnmount(() => {
@@ -84,6 +86,10 @@ function handleQuickDelete(id: string): void {
   store.deleteMonthlyRecord(id);
   quickAddOpen.value = false;
 }
+
+function handleManualSync(): void {
+  void store.syncFromGoogleSheets({ silent: false });
+}
 </script>
 
 <template>
@@ -94,8 +100,10 @@ function handleQuickDelete(id: string): void {
       :is-customized="store.isCustomized.value"
       :is-edit-mode="editMode.isEditMode.value"
       :source-sheet-url="store.sourceSheetUrl"
+      :sync-state="store.syncState.value"
       @open-quick-add="handleOpenQuickAdd"
       @toggle-edit-mode="handleToggleEditMode"
+      @sync-sheet="handleManualSync"
     />
 
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
@@ -106,6 +114,7 @@ function handleQuickDelete(id: string): void {
       :source-sheet-url="store.sourceSheetUrl"
       :snapshot-date="store.snapshotDate"
       :updated-at="store.updatedAt.value"
+      :sync-state="store.syncState.value"
     />
 
     <!-- 編輯模式密碼驗證彈窗 -->
