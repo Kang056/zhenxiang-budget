@@ -99,7 +99,6 @@ function handleManualSync(): void {
     <RouteTransitionLoader :visible="isRouteLoading" />
 
     <AppHeader
-      :is-customized="store.isCustomized.value"
       :is-edit-mode="editMode.isEditMode.value"
       :source-sheet-url="store.sourceSheetUrl"
       :sync-state="store.syncState.value"
