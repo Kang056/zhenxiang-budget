@@ -93,20 +93,15 @@ const statusBadge = computed<{
           alt="振翔富琚支出總覽 Logo"
           class="h-8 w-8 shrink-0 rounded-lg sm:h-9 sm:w-9"
         />
-        <div>
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span
-              class="text-ink font-serif text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
-            >
-              振翔富琚支出總覽
-            </span>
-            <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">
-              {{ statusBadge.label }}
-            </BaseBadge>
-          </div>
-          <p class="text-ink-muted hidden text-xs sm:block">
-            30 年房貸與居家年度開銷帳本（2025/06 – 2055/05）
-          </p>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span
+            class="text-ink font-serif text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
+          >
+            振翔富琚支出總覽
+          </span>
+          <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">
+            {{ statusBadge.label }}
+          </BaseBadge>
         </div>
       </RouterLink>
 
