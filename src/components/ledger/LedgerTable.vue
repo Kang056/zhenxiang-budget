@@ -34,26 +34,85 @@ function isSelected(key: ExpenseCategoryKey): boolean {
   <!-- 表格模式 -->
   <div
     v-if="props.viewMode === 'table'"
-    class="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border shadow-[var(--shadow-card)]"
+    class="border-border bg-surface max-h-[75vh] overflow-auto rounded-[var(--radius-card)] border shadow-[var(--shadow-card)] xl:max-h-none xl:overflow-visible"
   >
     <table class="w-full min-w-[980px] border-collapse text-right text-sm">
       <thead>
-        <tr
-          class="border-border bg-surface-muted/70 text-ink-secondary border-b text-xs font-semibold"
-        >
-          <th class="bg-surface-muted/95 sticky left-0 z-10 px-3 py-3 text-left">年份/月份</th>
-          <th class="px-2.5 py-3" :class="!isSelected('electricity') && 'opacity-35'">電費</th>
-          <th class="px-2.5 py-3" :class="!isSelected('water') && 'opacity-35'">水費</th>
-          <th class="px-2.5 py-3" :class="!isSelected('gas') && 'opacity-35'">瓦斯費</th>
-          <th class="px-2.5 py-3" :class="!isSelected('management') && 'opacity-35'">管理費</th>
-          <th class="px-2.5 py-3" :class="!isSelected('telecom') && 'opacity-35'">電信費</th>
-          <th class="px-2.5 py-3" :class="!isSelected('extra') && 'opacity-35'">額外支出</th>
-          <th class="bg-brand-soft/40 text-brand px-3 py-3">單月生活合計</th>
-          <th class="px-3 py-3 text-left">額外支出說明</th>
-          <th class="px-2.5 py-3">年利率</th>
-          <th class="px-2.5 py-3" :class="!isSelected('mortgage') && 'opacity-35'">房貸</th>
-          <th class="bg-surface-muted text-ink px-3 py-3">含房貸總計</th>
-          <th v-if="props.editable" class="px-3 py-3 text-center">操作</th>
+        <tr class="text-ink-secondary text-xs font-semibold">
+          <th
+            class="bg-surface-muted sticky top-0 left-0 z-30 px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px] xl:rounded-tl-[calc(var(--radius-card)-1px)]"
+          >
+            年份/月份
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('electricity') && 'text-ink-muted/45'"
+          >
+            電費
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('water') && 'text-ink-muted/45'"
+          >
+            水費
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('gas') && 'text-ink-muted/45'"
+          >
+            瓦斯費
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('management') && 'text-ink-muted/45'"
+          >
+            管理費
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('telecom') && 'text-ink-muted/45'"
+          >
+            電信費
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('extra') && 'text-ink-muted/45'"
+          >
+            額外支出
+          </th>
+          <th
+            class="bg-brand-soft text-brand sticky top-0 z-20 px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+          >
+            單月生活合計
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-3 py-3 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+          >
+            額外支出說明
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+          >
+            年利率
+          </th>
+          <th
+            class="bg-surface-muted sticky top-0 z-20 px-2.5 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!isSelected('mortgage') && 'text-ink-muted/45'"
+          >
+            房貸
+          </th>
+          <th
+            class="bg-surface-muted text-ink sticky top-0 z-20 px-3 py-3 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+            :class="!props.editable && 'xl:rounded-tr-[calc(var(--radius-card)-1px)]'"
+          >
+            含房貸總計
+          </th>
+          <th
+            v-if="props.editable"
+            class="bg-surface-muted sticky top-0 z-20 px-3 py-3 text-center shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px] xl:rounded-tr-[calc(var(--radius-card)-1px)]"
+          >
+            操作
+          </th>
         </tr>
       </thead>
       <tbody class="divide-border/70 divide-y tabular-nums">

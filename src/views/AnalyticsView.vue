@@ -248,22 +248,62 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
         <BaseBadge tone="brand">共 {{ yearlyRows.length }} 個年度</BaseBadge>
       </div>
 
-      <div class="border-border overflow-x-auto rounded-[var(--radius-control)] border">
+      <div
+        class="border-border max-h-[75vh] overflow-auto rounded-[var(--radius-control)] border xl:max-h-none xl:overflow-visible"
+      >
         <table class="w-full min-w-[880px] border-collapse text-right text-sm tabular-nums">
           <thead>
-            <tr
-              class="border-border bg-surface-muted/80 text-ink-secondary border-b text-xs font-semibold"
-            >
-              <th class="px-3 py-2.5 text-left">年份</th>
-              <th class="px-2.5 py-2.5">電費</th>
-              <th class="px-2.5 py-2.5">水費</th>
-              <th class="px-2.5 py-2.5">瓦斯費</th>
-              <th class="px-2.5 py-2.5">管理費</th>
-              <th class="px-2.5 py-2.5">電信費</th>
-              <th class="px-2.5 py-2.5">額外支出</th>
-              <th class="bg-brand-soft/40 text-brand px-3 py-2.5">整年生活合計</th>
-              <th class="px-3 py-2.5">房貸</th>
-              <th class="bg-surface-muted text-ink px-3 py-2.5">整年含房貸合計</th>
+            <tr class="text-ink-secondary text-xs font-semibold">
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                年份
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                電費
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                水費
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                瓦斯費
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                管理費
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                電信費
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-2.5 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                額外支出
+              </th>
+              <th
+                class="bg-brand-soft text-brand sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                整年生活合計
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                房貸
+              </th>
+              <th
+                class="bg-surface-muted text-ink sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                整年含房貸合計
+              </th>
             </tr>
           </thead>
           <tbody class="divide-border/70 divide-y">
@@ -364,17 +404,37 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
         </div>
       </div>
 
-      <div class="border-border mt-4 overflow-x-auto rounded-[var(--radius-control)] border">
+      <div
+        class="border-border mt-4 max-h-[75vh] overflow-auto rounded-[var(--radius-control)] border xl:max-h-none xl:overflow-visible"
+      >
         <table class="w-full min-w-[640px] border-collapse text-right text-sm tabular-nums">
           <thead>
-            <tr
-              class="border-border bg-surface-muted/80 text-ink-secondary border-b text-xs font-semibold"
-            >
-              <th class="px-3 py-2.5 text-left">情境年利率</th>
-              <th class="px-3 py-2.5">每月房貸（PMT）</th>
-              <th class="px-3 py-2.5">與基準月付差額</th>
-              <th class="px-3 py-2.5">30 年總還款金額</th>
-              <th class="px-3 py-2.5">30 年預估總利息</th>
+            <tr class="text-ink-secondary text-xs font-semibold">
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 text-left shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                情境年利率
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                每月房貸（PMT）
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                與基準月付差額
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                30 年總還款金額
+              </th>
+              <th
+                class="bg-surface-muted sticky top-0 z-20 px-3 py-2.5 shadow-[inset_0_-1px_0_var(--color-border-strong)] xl:top-[68px]"
+              >
+                30 年預估總利息
+              </th>
             </tr>
           </thead>
           <tbody class="divide-border/70 divide-y">

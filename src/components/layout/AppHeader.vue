@@ -52,9 +52,11 @@ const statusBadge = computed<{
 </script>
 
 <template>
-  <header class="border-border bg-surface/95 sticky top-0 z-30 border-b backdrop-blur-xs">
+  <header
+    class="border-border bg-surface/95 sticky top-0 z-40 border-b backdrop-blur-xs xl:h-[68px]"
+  >
     <div
-      class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6"
+      class="mx-auto flex h-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 xl:py-0"
     >
       <RouterLink
         to="/"
