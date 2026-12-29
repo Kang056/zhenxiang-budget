@@ -276,6 +276,16 @@ test.describe('振翔富琚支出總覽端到端驗收', () => {
     expect(page.url()).toContain('q=');
     await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
 
+    // 點擊 2026/05 月份資料列可展開當月支出圖表，再次點擊收合
+    await expect(page.getByTestId('ledger-month-chart-row')).toBeHidden();
+    await page.getByText('2026/05', { exact: true }).click();
+    await expect(page.getByTestId('ledger-month-chart-row')).toBeVisible();
+    await expect(page.getByTestId('ledger-month-chart-row')).toContainText(
+      '2026/05 當月支出結構圖表',
+    );
+    await page.getByRole('button', { name: '收合圖表 ✕' }).click();
+    await expect(page.getByTestId('ledger-month-chart-row')).toBeHidden();
+
     // 點擊模式開關，先輸入錯誤密碼應無法解鎖
     const modeSwitch = page.getByTestId('edit-mode-switch');
     await modeSwitch.click();
