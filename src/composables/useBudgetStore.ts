@@ -5,11 +5,14 @@ import type {
   BudgetPersistedState,
   MonthlyExpenseRecord,
   MortgageConfig,
+  SheetSyncState,
 } from '@/types/budget';
 import { computeMonthlyRecord } from '@/utils/mortgage';
 import { parseBackupJson } from '@/utils/exporters';
+import { fetchBudgetFromGoogleSheets } from '@/utils/googleSheets';
 
 const STORAGE_KEY = 'zhenxiang-budget-v1';
+const SHEET_CACHE_KEY = 'zhenxiang-budget-sheet-cache-v1';
 
 function cloneBaselineRecords(): MonthlyExpenseRecord[] {
   return BUDGET_BASELINE.monthlyRecords.map((item) => ({ ...item }));
@@ -29,6 +32,7 @@ function loadInitialState(): {
   mortgageConfig: MortgageConfig;
   updatedAt: string;
   isCustomized: boolean;
+  source: SheetSyncState['source'];
 } {
   if (typeof window === 'undefined') {
     return {
@@ -37,46 +41,52 @@ function loadInitialState(): {
       mortgageConfig: cloneBaselineMortgage(),
       updatedAt: BUDGET_BASELINE.snapshotDate,
       isCustomized: false,
+      source: 'baseline',
     };
   }
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return {
-        monthlyRecords: cloneBaselineRecords(),
-        annualFixedExpenses: cloneBaselineAnnual(),
-        mortgageConfig: cloneBaselineMortgage(),
-        updatedAt: BUDGET_BASELINE.snapshotDate,
-        isCustomized: false,
-      };
+    const rawCustom = window.localStorage.getItem(STORAGE_KEY);
+    if (rawCustom) {
+      const parsed = parseBackupJson(rawCustom);
+      if (parsed.ok) {
+        return {
+          monthlyRecords: [...parsed.data.monthlyRecords],
+          annualFixedExpenses: [...parsed.data.annualFixedExpenses],
+          mortgageConfig: { ...parsed.data.mortgageConfig },
+          updatedAt: parsed.data.updatedAt,
+          isCustomized: true,
+          source: 'local',
+        };
+      }
     }
-    const parsed = parseBackupJson(raw);
-    if (!parsed.ok) {
-      return {
-        monthlyRecords: cloneBaselineRecords(),
-        annualFixedExpenses: cloneBaselineAnnual(),
-        mortgageConfig: cloneBaselineMortgage(),
-        updatedAt: BUDGET_BASELINE.snapshotDate,
-        isCustomized: false,
-      };
+
+    const rawSheetCache = window.localStorage.getItem(SHEET_CACHE_KEY);
+    if (rawSheetCache) {
+      const parsed = parseBackupJson(rawSheetCache);
+      if (parsed.ok) {
+        return {
+          monthlyRecords: [...parsed.data.monthlyRecords],
+          annualFixedExpenses: [...parsed.data.annualFixedExpenses],
+          mortgageConfig: { ...parsed.data.mortgageConfig },
+          updatedAt: parsed.data.updatedAt,
+          isCustomized: false,
+          source: 'sheet',
+        };
+      }
     }
-    return {
-      monthlyRecords: [...parsed.data.monthlyRecords],
-      annualFixedExpenses: [...parsed.data.annualFixedExpenses],
-      mortgageConfig: { ...parsed.data.mortgageConfig },
-      updatedAt: parsed.data.updatedAt,
-      isCustomized: true,
-    };
   } catch {
-    return {
-      monthlyRecords: cloneBaselineRecords(),
-      annualFixedExpenses: cloneBaselineAnnual(),
-      mortgageConfig: cloneBaselineMortgage(),
-      updatedAt: BUDGET_BASELINE.snapshotDate,
-      isCustomized: false,
-    };
+    // 忽略本機儲存讀取例外並降級至內建基準資料
   }
+
+  return {
+    monthlyRecords: cloneBaselineRecords(),
+    annualFixedExpenses: cloneBaselineAnnual(),
+    mortgageConfig: cloneBaselineMortgage(),
+    updatedAt: BUDGET_BASELINE.snapshotDate,
+    isCustomized: false,
+    source: 'baseline',
+  };
 }
 
 const initial = loadInitialState();
@@ -86,8 +96,15 @@ const annualExpensesRef = ref<AnnualFixedExpense[]>(initial.annualFixedExpenses)
 const mortgageConfigRef = ref<MortgageConfig>(initial.mortgageConfig);
 const updatedAtRef = ref<string>(initial.updatedAt);
 const isCustomizedRef = ref<boolean>(initial.isCustomized);
+const syncStateRef = ref<SheetSyncState>({
+  status: 'idle',
+  lastSyncedAt: initial.source === 'sheet' ? initial.updatedAt : null,
+  errorMessage: null,
+  source: initial.source,
+});
 const toastMessageRef = ref<string>('');
 let toastTimer: number | null = null;
+let inflightSyncPromise: Promise<boolean> | null = null;
 
 function showToast(message: string): void {
   toastMessageRef.value = message;
@@ -103,25 +120,33 @@ function showToast(message: string): void {
   }, 3200);
 }
 
-function persistState(): void {
-  const now = new Date().toISOString();
-  updatedAtRef.value = now;
-  isCustomizedRef.value = true;
+function savePayloadToStorage(key: string, updatedAt: string): void {
   if (typeof window === 'undefined') {
     return;
   }
   const payload: BudgetPersistedState = {
     version: 1,
-    updatedAt: now,
+    updatedAt,
     mortgageConfig: mortgageConfigRef.value,
     annualFixedExpenses: annualExpensesRef.value,
     monthlyRecords: monthlyRecordsRef.value,
   };
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {
     // 忽略隱私模式或配額上限例外
   }
+}
+
+function persistState(): void {
+  const now = new Date().toISOString();
+  updatedAtRef.value = now;
+  isCustomizedRef.value = true;
+  syncStateRef.value = {
+    ...syncStateRef.value,
+    source: 'local',
+  };
+  savePayloadToStorage(STORAGE_KEY, now);
 }
 
 /**
@@ -300,6 +325,70 @@ export function useBudgetStore() {
     return { ok: true, message: '備份還原成功' };
   }
 
+  /** 從 Google Sheets 原始試算表拉取最新資料並以試算表為主更新狀態 */
+  async function syncFromGoogleSheets(options?: { readonly silent?: boolean }): Promise<boolean> {
+    if (inflightSyncPromise) {
+      return inflightSyncPromise;
+    }
+
+    const silent = options?.silent ?? false;
+    syncStateRef.value = {
+      ...syncStateRef.value,
+      status: 'syncing',
+      errorMessage: null,
+    };
+
+    const task = (async (): Promise<boolean> => {
+      try {
+        const payload = await fetchBudgetFromGoogleSheets(
+          BUDGET_BASELINE.sourceSheetUrl,
+          mortgageConfigRef.value,
+        );
+        monthlyRecordsRef.value = [...payload.monthlyRecords];
+        annualExpensesRef.value = [...payload.annualFixedExpenses];
+        updatedAtRef.value = payload.syncedAt;
+        isCustomizedRef.value = false;
+        syncStateRef.value = {
+          status: 'synced',
+          lastSyncedAt: payload.syncedAt,
+          errorMessage: null,
+          source: 'sheet',
+        };
+        savePayloadToStorage(SHEET_CACHE_KEY, payload.syncedAt);
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // 忽略
+          }
+        }
+        if (!silent) {
+          showToast(
+            `已從原始試算表更新（${payload.monthlyRecords.length} 期月度、${payload.annualFixedExpenses.length} 筆年度）`,
+          );
+        }
+        return true;
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message ? err.message : '無法連線至 Google Sheets 試算表';
+        syncStateRef.value = {
+          ...syncStateRef.value,
+          status: 'error',
+          errorMessage: message,
+        };
+        if (!silent) {
+          showToast(`試算表同步失敗：${message}`);
+        }
+        return false;
+      } finally {
+        inflightSyncPromise = null;
+      }
+    })();
+
+    inflightSyncPromise = task;
+    return task;
+  }
+
   /** 重設回原始 收支.xlsx 基準資料 */
   function resetToBaseline(): void {
     monthlyRecordsRef.value = cloneBaselineRecords();
@@ -307,9 +396,16 @@ export function useBudgetStore() {
     mortgageConfigRef.value = cloneBaselineMortgage();
     updatedAtRef.value = BUDGET_BASELINE.snapshotDate;
     isCustomizedRef.value = false;
+    syncStateRef.value = {
+      status: 'idle',
+      lastSyncedAt: null,
+      errorMessage: null,
+      source: 'baseline',
+    };
     if (typeof window !== 'undefined') {
       try {
         window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(SHEET_CACHE_KEY);
       } catch {
         // 忽略
       }
@@ -326,6 +422,7 @@ export function useBudgetStore() {
     mortgageConfig: mortgageConfigRef,
     updatedAt: updatedAtRef,
     isCustomized: isCustomizedRef,
+    syncState: syncStateRef,
     toastMessage: toastMessageRef,
     availableYears,
     activeYears,
@@ -338,6 +435,7 @@ export function useBudgetStore() {
     applyAnnualExpenseToMonth,
     exportBackupJson,
     importBackupJson,
+    syncFromGoogleSheets,
     resetToBaseline,
     showToast,
   };

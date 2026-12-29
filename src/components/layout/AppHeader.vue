@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import type { SheetSyncState } from '@/types/budget';
 import { resolveAssetUrl } from '@/utils/formatters';
 
 interface Props {
   isCustomized: boolean;
   isEditMode: boolean;
   sourceSheetUrl: string;
+  syncState: SheetSyncState;
 }
 
 const props = defineProps<Props>();
@@ -15,6 +18,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
   openQuickAdd: [];
   toggleEditMode: [];
+  syncSheet: [];
 }>();
 
 const route = useRoute();
@@ -27,6 +31,22 @@ const navItems = [
 ] as const;
 
 const logoUrl = resolveAssetUrl('favicon.svg');
+
+const statusBadge = computed<{
+  readonly label: string;
+  readonly tone: 'brand' | 'accent' | 'neutral' | 'danger' | 'success';
+}>(() => {
+  if (props.syncState.status === 'syncing') {
+    return { label: '同步試算表中…', tone: 'neutral' };
+  }
+  if (props.isCustomized) {
+    return { label: '已自訂編輯', tone: 'accent' };
+  }
+  if (props.syncState.source === 'sheet') {
+    return { label: '試算表即時同步', tone: 'success' };
+  }
+  return { label: '試算表基準', tone: 'brand' };
+});
 </script>
 
 <template>
@@ -44,8 +64,8 @@ const logoUrl = resolveAssetUrl('favicon.svg');
             <span class="text-ink font-serif text-lg font-bold tracking-tight">
               振翔居家收支總覽
             </span>
-            <BaseBadge :tone="props.isCustomized ? 'accent' : 'brand'">
-              {{ props.isCustomized ? '已自訂編輯' : '試算表基準' }}
+            <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">
+              {{ statusBadge.label }}
             </BaseBadge>
           </div>
           <p class="text-ink-muted hidden text-xs sm:block">
@@ -74,6 +94,17 @@ const logoUrl = resolveAssetUrl('favicon.svg');
       </nav>
 
       <div class="order-2 flex items-center gap-2 lg:order-3">
+        <button
+          type="button"
+          data-testid="sync-sheet-button"
+          :disabled="props.syncState.status === 'syncing'"
+          :title="props.syncState.errorMessage ?? '立即從 Google Sheets 原始試算表同步最新資料'"
+          class="border-border text-ink-secondary hover:bg-surface-muted hover:text-ink focus-visible:outline-brand inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
+          @click="emit('syncSheet')"
+        >
+          <span>{{ props.syncState.status === 'syncing' ? '同步中…' : '同步試算表' }}</span>
+        </button>
+
         <a
           :href="props.sourceSheetUrl"
           target="_blank"

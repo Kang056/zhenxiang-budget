@@ -172,3 +172,21 @@ export interface AesGcmVaultPayload {
   readonly iv: string;
   readonly ciphertext: string;
 }
+
+/** Google Sheets 線上同步狀態 */
+export type SheetSyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
+
+/** 試算表同步狀態與資料來源摘要 */
+export interface SheetSyncState {
+  readonly status: SheetSyncStatus;
+  readonly lastSyncedAt: string | null;
+  readonly errorMessage: string | null;
+  readonly source: 'baseline' | 'sheet' | 'local';
+}
+
+/** 從 Google Sheets 擷取並解析完成的資料載荷 */
+export interface GoogleSheetSyncPayload {
+  readonly monthlyRecords: readonly MonthlyExpenseRecord[];
+  readonly annualFixedExpenses: readonly AnnualFixedExpense[];
+  readonly syncedAt: string;
+}
