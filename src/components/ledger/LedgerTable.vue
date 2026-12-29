@@ -360,12 +360,12 @@ function getMonthShares(record: ComputedMonthlyRecord): readonly CategoryShareIt
   </div>
 
   <!-- 卡片檢視模式 -->
-  <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <div v-else class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
     <article
       v-for="record in props.records"
       :key="record.id"
       class="border-border bg-surface hover:border-brand/50 flex cursor-pointer flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-[var(--shadow-card)] transition-colors"
-      :class="expandedId === record.id ? 'border-brand md:col-span-2 xl:col-span-3' : ''"
+      :class="expandedId === record.id ? 'border-brand' : ''"
       @click="toggleExpand(record.id)"
     >
       <div>
@@ -463,6 +463,7 @@ function getMonthShares(record: ComputedMonthlyRecord): readonly CategoryShareIt
             :items="getMonthShares(record)"
             :title="`${record.id} 支出佔比分布`"
             :center-label="chartIncludeMortgage ? '含房貸總計' : '生活開銷合計'"
+            compact
           />
         </div>
       </div>
