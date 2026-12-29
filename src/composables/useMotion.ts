@@ -160,6 +160,9 @@ export function useSectionReveal(
           duration: 0.58,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
+          onComplete: () => {
+            window.dispatchEvent(new Event('resize'));
+          },
           scrollTrigger,
         });
       }
@@ -547,6 +550,77 @@ export function useDonutChartReveal(
     if (ctx) {
       ctx.revert();
       ctx = null;
+    }
+  });
+}
+
+/**
+ * 跨裝置（桌機＋手機）全視窗表格表頭固定 Composable：
+ * - 外層容器可安全使用 overflow-x-auto 支援手機左右拖曳查看後方欄位
+ * - 不限制表格總高度、不產生內部垂直捲軸
+ * - 整頁往下滑動時，透過 GPU translate3d 將原生 <thead> 精準緊貼於 AppHeader 正下方
+ */
+export function useStickyTableHeader(wrapperRef: Ref<HTMLElement | null>): void {
+  let rafId: number | null = null;
+
+  function updateTheadPosition(): void {
+    rafId = null;
+    const wrapperEl = wrapperRef.value;
+    if (!wrapperEl || typeof document === 'undefined') return;
+
+    const tableEl = wrapperEl.querySelector('table');
+    const theadEl = tableEl?.querySelector('thead');
+    if (!tableEl || !theadEl) return;
+
+    const headerEl = document.querySelector('header');
+    const headerBottom = headerEl ? Math.round(headerEl.getBoundingClientRect().bottom) : 68;
+    const tableRect = tableEl.getBoundingClientRect();
+    const theadHeight = theadEl.offsetHeight;
+
+    if (tableRect.top < headerBottom && tableRect.bottom > headerBottom + theadHeight) {
+      const maxOffset = Math.max(0, tableRect.height - theadHeight);
+      const offsetY = Math.min(Math.max(0, headerBottom - tableRect.top), maxOffset);
+      theadEl.style.position = 'relative';
+      theadEl.style.zIndex = '25';
+      theadEl.style.transform = `translate3d(0, ${Math.round(offsetY)}px, 0)`;
+    } else {
+      theadEl.style.transform = '';
+      theadEl.style.position = '';
+      theadEl.style.zIndex = '';
+    }
+  }
+
+  function scheduleUpdate(): void {
+    if (typeof window === 'undefined' || rafId !== null) return;
+    rafId = window.requestAnimationFrame(updateTheadPosition);
+  }
+
+  let resizeObserver: ResizeObserver | null = null;
+
+  onMounted(() => {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleUpdate);
+      const headerEl = document.querySelector('header');
+      if (headerEl) resizeObserver.observe(headerEl);
+      if (wrapperRef.value) resizeObserver.observe(wrapperRef.value);
+    }
+    scheduleUpdate();
+  });
+
+  onBeforeUnmount(() => {
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('scroll', scheduleUpdate);
+    window.removeEventListener('resize', scheduleUpdate);
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
     }
   });
 }

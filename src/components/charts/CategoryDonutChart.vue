@@ -121,14 +121,16 @@ function handleLeave(): void {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <h3 class="text-ink font-serif text-lg font-bold">{{ props.title }}</h3>
+  <div class="space-y-3 sm:space-y-4">
+    <h3 class="text-ink font-serif text-base font-bold sm:text-lg">{{ props.title }}</h3>
 
     <div
       ref="wrapperRef"
-      class="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[200px_1fr]"
+      class="relative grid grid-cols-1 items-center gap-4 sm:grid-cols-[200px_1fr] sm:gap-6"
     >
-      <div class="relative mx-auto flex h-[196px] w-[196px] items-center justify-center">
+      <div
+        class="relative mx-auto flex h-[164px] w-[164px] items-center justify-center sm:h-[196px] sm:w-[196px]"
+      >
         <svg
           ref="svgRef"
           viewBox="0 0 180 180"
