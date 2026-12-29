@@ -7,7 +7,7 @@ import type {
   ComputedMonthlyRecord,
   ExpenseCategoryKey,
 } from '@/types/budget';
-import { formatCurrency, formatInterestRate } from '@/utils/formatters';
+import { formatInterestRate } from '@/utils/formatters';
 
 interface Props {
   records: readonly ComputedMonthlyRecord[];
@@ -82,7 +82,8 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('electricity') && 'opacity-30',
             ]"
           >
-            {{ record.electricity > 0 ? formatCurrency(record.electricity) : '—' }}
+            <BaseAnimatedCurrency v-if="record.electricity > 0" :amount="record.electricity" />
+            <template v-else>—</template>
           </td>
           <td
             class="px-2.5 py-2.5"
@@ -91,7 +92,8 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('water') && 'opacity-30',
             ]"
           >
-            {{ record.water > 0 ? formatCurrency(record.water) : '—' }}
+            <BaseAnimatedCurrency v-if="record.water > 0" :amount="record.water" />
+            <template v-else>—</template>
           </td>
           <td
             class="px-2.5 py-2.5"
@@ -100,7 +102,8 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('gas') && 'opacity-30',
             ]"
           >
-            {{ record.gas > 0 ? formatCurrency(record.gas) : '—' }}
+            <BaseAnimatedCurrency v-if="record.gas > 0" :amount="record.gas" />
+            <template v-else>—</template>
           </td>
           <td
             class="px-2.5 py-2.5"
@@ -109,7 +112,8 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('management') && 'opacity-30',
             ]"
           >
-            {{ record.management > 0 ? formatCurrency(record.management) : '—' }}
+            <BaseAnimatedCurrency v-if="record.management > 0" :amount="record.management" />
+            <template v-else>—</template>
           </td>
           <td
             class="px-2.5 py-2.5"
@@ -118,7 +122,8 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('telecom') && 'opacity-30',
             ]"
           >
-            {{ record.telecom > 0 ? formatCurrency(record.telecom) : '—' }}
+            <BaseAnimatedCurrency v-if="record.telecom > 0" :amount="record.telecom" />
+            <template v-else>—</template>
           </td>
           <td
             class="px-2.5 py-2.5 font-medium"
@@ -127,10 +132,11 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               !isSelected('extra') && 'opacity-30',
             ]"
           >
-            {{ record.extra > 0 ? formatCurrency(record.extra) : '—' }}
+            <BaseAnimatedCurrency v-if="record.extra > 0" :amount="record.extra" />
+            <template v-else>—</template>
           </td>
           <td class="bg-brand-soft/20 text-brand px-3 py-2.5 font-semibold">
-            {{ formatCurrency(record.livingTotal) }}
+            <BaseAnimatedCurrency :amount="record.livingTotal" />
           </td>
           <td
             class="text-ink-secondary max-w-[200px] truncate px-3 py-2.5 text-left text-xs"
@@ -147,10 +153,10 @@ function isSelected(key: ExpenseCategoryKey): boolean {
             class="text-ink-secondary px-2.5 py-2.5"
             :class="!isSelected('mortgage') && 'opacity-30'"
           >
-            {{ formatCurrency(record.mortgageAmount) }}
+            <BaseAnimatedCurrency :amount="record.mortgageAmount" />
           </td>
           <td class="bg-surface-muted/35 text-ink px-3 py-2.5 font-bold">
-            {{ formatCurrency(record.grandTotal) }}
+            <BaseAnimatedCurrency :amount="record.grandTotal" />
           </td>
           <td v-if="props.editable" class="px-3 py-2.5 text-center">
             <BaseButton size="sm" variant="secondary" @click="emit('edit', record)">
@@ -221,33 +227,47 @@ function isSelected(key: ExpenseCategoryKey): boolean {
               {{ formatInterestRate(record.mortgageRate) }}
             </p>
           </div>
-          <BaseBadge tone="brand">生活 {{ formatCurrency(record.livingTotal) }}</BaseBadge>
+          <BaseBadge tone="brand">
+            生活 <BaseAnimatedCurrency :amount="record.livingTotal" />
+          </BaseBadge>
         </div>
 
         <dl class="mt-4 grid grid-cols-3 gap-2 text-xs tabular-nums">
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">電費</dt>
-            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.electricity) }}</dd>
+            <dd class="text-ink mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.electricity" />
+            </dd>
           </div>
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">水費</dt>
-            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.water) }}</dd>
+            <dd class="text-ink mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.water" />
+            </dd>
           </div>
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">瓦斯費</dt>
-            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.gas) }}</dd>
+            <dd class="text-ink mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.gas" />
+            </dd>
           </div>
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">管理費</dt>
-            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.management) }}</dd>
+            <dd class="text-ink mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.management" />
+            </dd>
           </div>
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">電信費</dt>
-            <dd class="text-ink mt-0.5 font-semibold">{{ formatCurrency(record.telecom) }}</dd>
+            <dd class="text-ink mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.telecom" />
+            </dd>
           </div>
           <div class="bg-surface-muted/60 rounded-[var(--radius-control)] p-2">
             <dt class="text-ink-muted">額外支出</dt>
-            <dd class="text-cat-extra mt-0.5 font-semibold">{{ formatCurrency(record.extra) }}</dd>
+            <dd class="text-cat-extra mt-0.5 font-semibold">
+              <BaseAnimatedCurrency :amount="record.extra" />
+            </dd>
           </div>
         </dl>
 
@@ -261,9 +281,11 @@ function isSelected(key: ExpenseCategoryKey): boolean {
 
       <div class="border-border mt-4 flex items-center justify-between border-t pt-3">
         <div class="text-xs tabular-nums">
-          <span class="text-ink-muted">房貸 {{ formatCurrency(record.mortgageAmount) }}</span>
+          <span class="text-ink-muted">
+            房貸 <BaseAnimatedCurrency :amount="record.mortgageAmount" />
+          </span>
           <p class="text-ink font-serif text-base font-bold">
-            合計 {{ formatCurrency(record.grandTotal) }}
+            合計 <BaseAnimatedCurrency :amount="record.grandTotal" />
           </p>
         </div>
         <BaseButton

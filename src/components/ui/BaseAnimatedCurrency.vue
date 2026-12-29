@@ -1,7 +1,34 @@
+<script lang="ts">
+const observerCallbacks = new WeakMap<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function getSharedObserver(): IntersectionObserver | null {
+  if (typeof window === 'undefined' || typeof window.IntersectionObserver !== 'function') {
+    return null;
+  }
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const cb = observerCallbacks.get(entry.target);
+          if (cb) {
+            observerCallbacks.delete(entry.target);
+            sharedObserver?.unobserve(entry.target);
+            cb();
+          }
+        }
+      },
+      { threshold: 0.05 },
+    );
+  }
+  return sharedObserver;
+}
+</script>
+
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { formatCurrency } from '@/utils/formatters';
 
 interface Props {
@@ -14,10 +41,8 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   prefix: '',
   suffix: '',
-  duration: 0.72,
+  duration: 0.68,
 });
-
-gsap.registerPlugin(ScrollTrigger);
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -27,10 +52,9 @@ function prefersReducedMotion(): boolean {
 }
 
 const rootRef = ref<HTMLSpanElement | null>(null);
-const displayValue = ref<number>(prefersReducedMotion() ? props.amount : 0);
+const displayValue = ref<number>(props.amount);
 const isPopping = ref<boolean>(false);
 
-let ctx: gsap.Context | null = null;
 let activeTween: gsap.core.Tween | null = null;
 let popTimer: number | null = null;
 let hasEnteredView = false;
@@ -52,7 +76,7 @@ function triggerPop(): void {
     popTimer = window.setTimeout(() => {
       isPopping.value = false;
       popTimer = null;
-    }, 440);
+    }, 460);
   });
 }
 
@@ -93,17 +117,18 @@ onMounted(() => {
     return;
   }
 
-  ctx = gsap.context(() => {
-    ScrollTrigger.create({
-      trigger: el,
-      start: 'top 96%',
-      once: true,
-      onEnter: () => {
-        hasEnteredView = true;
-        animateNumber(0, props.amount, true);
-      },
-    });
-  }, el);
+  const observer = getSharedObserver();
+  if (!observer) {
+    hasEnteredView = true;
+    animateNumber(0, props.amount, true);
+    return;
+  }
+
+  observerCallbacks.set(el, () => {
+    hasEnteredView = true;
+    animateNumber(0, props.amount, true);
+  });
+  observer.observe(el);
 });
 
 watch(
@@ -119,13 +144,14 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  const el = rootRef.value;
+  if (el) {
+    observerCallbacks.delete(el);
+    sharedObserver?.unobserve(el);
+  }
   if (activeTween) {
     activeTween.kill();
     activeTween = null;
-  }
-  if (ctx) {
-    ctx.revert();
-    ctx = null;
   }
   if (popTimer !== null && typeof window !== 'undefined') {
     window.clearTimeout(popTimer);
