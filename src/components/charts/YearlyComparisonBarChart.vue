@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { useStackedBarReveal } from '@/composables/useMotion';
 import type { LivingCategoryKey, YearlySummaryRow } from '@/types/budget';
 import { EXPENSE_CATEGORIES } from '@/utils/mortgage';
 import { formatCompactCurrency, formatCurrency } from '@/utils/formatters';
@@ -135,6 +136,11 @@ const focusedColumn = computed(() =>
     : null,
 );
 
+const barSignature = computed(() =>
+  yearColumns.value.map((col) => `${col.row.year}:${col.total}:${col.segments.length}`).join('|'),
+);
+useStackedBarReveal(svgRef, barSignature);
+
 function updateTooltipPosition(year: number): void {
   const containerEl = containerRef.value;
   const svgEl = svgRef.value;
@@ -244,7 +250,7 @@ function handleScroll(): void {
           />
 
           <g
-            v-for="col in yearColumns"
+            v-for="(col, colIdx) in yearColumns"
             :key="col.row.year"
             class="cursor-pointer"
             tabindex="0"
@@ -267,8 +273,11 @@ function handleScroll(): void {
               fill-opacity="0.55"
             />
             <rect
-              v-for="seg in col.segments"
+              v-for="(seg, segIdx) in col.segments"
               :key="seg.key"
+              data-bar-seg
+              :data-col-idx="colIdx"
+              :data-seg-idx="segIdx"
               :x="col.x"
               :y="seg.y"
               :width="col.width"

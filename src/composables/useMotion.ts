@@ -1,4 +1,4 @@
-import { nextTick, onBeforeUnmount, onMounted, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -166,6 +166,99 @@ export function useSectionReveal(
 
       ScrollTrigger.refresh();
     }, root);
+  });
+
+  onBeforeUnmount(() => {
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+  });
+}
+
+/**
+ * 堆疊柱狀圖逐層往上疊加 GSAP 動畫：
+ * - 每根柱子由最底層（segIdx=0）往最頂層一層一層長高並伴隨微彈性落位
+ * - 初次捲動進入可視區觸發，且當篩選條件或資料更新時自動重播
+ * - 嚴格以 gsap.context() 管理並尊重 prefers-reduced-motion
+ */
+export function useStackedBarReveal(
+  svgRef: Ref<SVGSVGElement | null>,
+  dataSignature: Ref<string>,
+): void {
+  let ctx: gsap.Context | null = null;
+  let hasEnteredView = false;
+
+  function playLayeredStackAnimation(): void {
+    const svgEl = svgRef.value;
+    if (!svgEl || prefersReducedMotion()) {
+      return;
+    }
+
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+
+    ctx = gsap.context(() => {
+      const segNodes = Array.from(svgEl.querySelectorAll<SVGRectElement>('[data-bar-seg]'));
+      if (segNodes.length === 0) {
+        return;
+      }
+
+      for (const rect of segNodes) {
+        const colIdx = Number(rect.dataset['colIdx'] ?? '0');
+        const segIdx = Number(rect.dataset['segIdx'] ?? '0');
+        // 柱子由左到右微幅交錯，每根柱子內由底層往頂層逐層往上疊
+        const delay = Math.min(colIdx * 0.032, 0.55) + segIdx * 0.085;
+
+        gsap.fromTo(
+          rect,
+          {
+            scaleY: 0,
+            opacity: 0,
+            transformOrigin: '50% 100%',
+          },
+          {
+            scaleY: 1,
+            opacity: 1,
+            duration: 0.42,
+            delay,
+            ease: 'back.out(1.25)',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+    }, svgEl);
+  }
+
+  onMounted(async () => {
+    await nextTick();
+    const svgEl = svgRef.value;
+    if (!svgEl || prefersReducedMotion()) {
+      hasEnteredView = true;
+      return;
+    }
+
+    ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: svgEl,
+        start: 'top 92%',
+        once: true,
+        onEnter: () => {
+          hasEnteredView = true;
+          playLayeredStackAnimation();
+        },
+      });
+    }, svgEl);
+  });
+
+  watch(dataSignature, async (nextSig, prevSig) => {
+    if (nextSig === prevSig || !hasEnteredView || prefersReducedMotion()) {
+      return;
+    }
+    await nextTick();
+    playLayeredStackAnimation();
   });
 
   onBeforeUnmount(() => {
