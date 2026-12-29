@@ -88,7 +88,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
 
 <template>
   <div ref="pageRef" class="space-y-6">
-    <header data-reveal class="flex flex-wrap items-end justify-between gap-4">
+    <header data-reveal="text-fly" class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-ink font-serif text-2xl font-bold sm:text-3xl">歷年統計與互動圖表</h1>
         <p class="text-ink-secondary mt-1 text-sm">
@@ -98,7 +98,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
     </header>
 
     <!-- 篩選控制列 -->
-    <BaseCard data-reveal padding="md">
+    <BaseCard data-reveal="zoom-pop" padding="md">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2">
           <button
@@ -195,8 +195,8 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
     </BaseCard>
 
     <!-- 四大互動式 SVG 圖表 -->
-    <section data-reveal class="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
-      <BaseCard padding="md">
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <BaseCard data-reveal="slide-left" padding="md">
         <YearlyComparisonBarChart
           :rows="yearlyRows"
           :include-mortgage="includeMortgage"
@@ -205,7 +205,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
         />
       </BaseCard>
 
-      <BaseCard padding="md">
+      <BaseCard data-reveal="rotate-in" padding="md">
         <CategoryDonutChart
           :items="categoryShares"
           title="所選區間支出結構佔比"
@@ -214,8 +214,8 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
       </BaseCard>
     </section>
 
-    <section data-reveal class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-      <BaseCard padding="md">
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <BaseCard data-reveal="slide-left" padding="md">
         <StackedMonthlyBarChart
           :records="scopedRecords"
           :include-mortgage="includeMortgage"
@@ -226,7 +226,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
         />
       </BaseCard>
 
-      <BaseCard padding="md">
+      <BaseCard data-reveal="slide-right" padding="md">
         <TrendLineChart
           :records="scopedRecords"
           :include-mortgage="includeMortgage"
@@ -236,7 +236,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
     </section>
 
     <!-- 歷年總表（還原並強化 歷年總表 分頁） -->
-    <BaseCard data-reveal padding="md">
+    <BaseCard data-reveal="fade-up" padding="md">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-ink font-serif text-lg font-bold">歷年總表（年度彙總明細）</h2>
@@ -316,7 +316,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
     </BaseCard>
 
     <!-- 房貸升息敏感度試算面板 -->
-    <BaseCard data-reveal padding="md">
+    <BaseCard data-reveal="rotate-in" padding="md">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 class="text-ink font-serif text-lg font-bold">房貸利率敏感度試算（本息平均攤還）</h2>

@@ -176,11 +176,11 @@ const scopeTabs = [
   <div ref="pageRef" class="space-y-6">
     <!-- 頂部敘事橫幅與快速範圍切換 -->
     <section
-      data-reveal
+      data-reveal="zoom-pop"
       class="border-border bg-surface rounded-[var(--radius-card)] border p-6 shadow-[var(--shadow-card)] sm:p-8"
     >
       <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div class="space-y-2">
+        <div data-reveal="text-fly" class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <BaseBadge tone="brand">年度居家收支帳本</BaseBadge>
             <BaseBadge tone="neutral">
@@ -237,7 +237,10 @@ const scopeTabs = [
     </section>
 
     <!-- 核心 KPI 指標卡片 -->
-    <section data-reveal class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section
+      data-reveal="stagger-cards"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    >
       <BaseStatTile
         label="所選區間生活開銷合計"
         :value="formatCurrency(metrics.totalLiving)"
@@ -269,8 +272,8 @@ const scopeTabs = [
     </section>
 
     <!-- 雙欄主圖表：月度堆疊長條圖 + 結構佔比圓環圖 -->
-    <section data-reveal class="grid grid-cols-1 gap-6 xl:grid-cols-[1.55fr_1fr]">
-      <BaseCard padding="md">
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-[1.55fr_1fr]">
+      <BaseCard data-reveal="slide-left" padding="md">
         <StackedMonthlyBarChart
           :records="scopedRecords"
           :include-mortgage="includeMortgageInCharts"
@@ -288,7 +291,7 @@ const scopeTabs = [
         />
       </BaseCard>
 
-      <BaseCard padding="md">
+      <BaseCard data-reveal="rotate-in" padding="md">
         <CategoryDonutChart
           :items="categoryShares"
           title="支出項目結構佔比"
@@ -298,8 +301,8 @@ const scopeTabs = [
     </section>
 
     <!-- 下半部：近期開銷速覽 + 房貸健檢與備份管理 -->
-    <section data-reveal class="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
-      <BaseCard padding="md">
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
+      <BaseCard data-reveal="slide-left" padding="md">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-ink font-serif text-lg font-bold">近期已入帳月度開銷</h2>
@@ -351,7 +354,7 @@ const scopeTabs = [
 
       <div class="space-y-6">
         <!-- 房貸進度與未設利率健檢 -->
-        <BaseCard padding="md">
+        <BaseCard data-reveal="slide-right" padding="md">
           <h2 class="text-ink font-serif text-lg font-bold">30 年房貸進度與利率健檢</h2>
           <div class="mt-3 space-y-3">
             <div class="text-ink-secondary flex items-center justify-between text-xs tabular-nums">
@@ -394,7 +397,7 @@ const scopeTabs = [
         </BaseCard>
 
         <!-- 資料匯出、JSON 備份與還原 -->
-        <BaseCard padding="md">
+        <BaseCard data-reveal="zoom-pop" padding="md">
           <h2 class="text-ink font-serif text-lg font-bold">資料匯出與本機備份</h2>
           <p class="text-ink-secondary mt-1 text-xs">
             支援匯出 Excel / Google Sheets 相容之 UTF-8 CSV，以及完整 JSON 備份還原。
