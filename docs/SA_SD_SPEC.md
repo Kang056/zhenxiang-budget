@@ -1,7 +1,7 @@
 # SA / SD 系統分析與系統設計規格書 — 振翔居家收支總覽
 
 > **文件版本**：v1.0.0  
-> **資料來源**：本地 `收支.xlsx`（雲端參考：[Google Sheets 原始試算表](https://docs.google.com/spreadsheets/d/1kPFKbZQ7WKFCEnho_jM05oJlLbdQ1ChE/edit?gid=245873249#gid=245873249)）  
+> **資料來源**：本地 `收支.xlsx`（雲端參考：[Google Sheets 原始試算表](https://docs.google.com/spreadsheets/d/1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk/edit?usp=drive_link&ouid=114350540849050590913&rtpof=true&sd=true)）  
 > **分析範圍**：涵蓋 `年度支出`、`總表`、`歷年總表` 與 `2025`～`2055` 年度分頁（依需求排除 `月度收支` 分頁）
 
 ---
