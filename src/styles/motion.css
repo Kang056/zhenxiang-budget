@@ -102,19 +102,19 @@
 }
 
 .animate-loader-logo-spin {
-  animation: loaderLogoSpin 2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: loaderLogoSpin 4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 .animate-loader-orbit {
-  animation: loaderOrbitSpin 2.6s linear infinite;
+  animation: loaderOrbitSpin 5.2s linear infinite;
 }
 
 .animate-loader-orbit-reverse {
-  animation: loaderOrbitReverse 2.1s linear infinite;
+  animation: loaderOrbitReverse 4.2s linear infinite;
 }
 
 .animate-loader-icon-spin {
-  animation: loaderIconSpin 1.8s linear infinite;
+  animation: loaderIconSpin 3.6s linear infinite;
 }
 
 .animate-loader-halo {
