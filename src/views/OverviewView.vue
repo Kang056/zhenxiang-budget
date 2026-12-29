@@ -329,9 +329,11 @@ const scopeTabs = [
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-ink font-mono font-bold">{{ rec.id }}</span>
-                <BaseBadge tone="brand">生活 {{ formatCurrency(rec.livingTotal) }}</BaseBadge>
+                <BaseBadge tone="brand">
+                  生活 <BaseAnimatedCurrency :amount="rec.livingTotal" />
+                </BaseBadge>
                 <span class="text-ink-muted text-xs tabular-nums">
-                  房貸 {{ formatCurrency(rec.mortgageAmount) }}
+                  房貸 <BaseAnimatedCurrency :amount="rec.mortgageAmount" />
                 </span>
               </div>
               <p v-if="rec.extraNote" class="text-accent mt-1 text-xs">備註：{{ rec.extraNote }}</p>

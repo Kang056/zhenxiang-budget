@@ -16,7 +16,7 @@ import {
   computeCategoryShares,
   computeSummaryMetrics,
 } from '@/utils/budgetStats';
-import { formatCurrency, formatInterestRate } from '@/utils/formatters';
+import { formatInterestRate } from '@/utils/formatters';
 import {
   buildMortgageSensitivityTable,
   EXPENSE_CATEGORIES,
@@ -279,20 +279,32 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
                   >({{ row.monthCount }}期)</span
                 >
               </td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.electricity) }}</td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.water) }}</td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.gas) }}</td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.management) }}</td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.telecom) }}</td>
-              <td class="px-2.5 py-2.5">{{ formatCurrency(row.extra) }}</td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.electricity" />
+              </td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.water" />
+              </td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.gas" />
+              </td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.management" />
+              </td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.telecom" />
+              </td>
+              <td class="px-2.5 py-2.5">
+                <BaseAnimatedCurrency :amount="row.extra" />
+              </td>
               <td class="bg-brand-soft/20 text-brand px-3 py-2.5 font-semibold">
-                {{ formatCurrency(row.livingTotal) }}
+                <BaseAnimatedCurrency :amount="row.livingTotal" />
               </td>
               <td class="text-ink-secondary px-3 py-2.5">
-                {{ formatCurrency(row.mortgageTotal) }}
+                <BaseAnimatedCurrency :amount="row.mortgageTotal" />
               </td>
               <td class="bg-surface-muted/35 text-ink px-3 py-2.5 font-bold">
-                {{ formatCurrency(row.grandTotal) }}
+                <BaseAnimatedCurrency :amount="row.grandTotal" />
               </td>
             </tr>
           </tbody>
@@ -390,11 +402,13 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
                       : 'text-ink-muted'
                 "
               >
-                {{
-                  row.diffFromBaseMonthly === 0
-                    ? '—'
-                    : `${row.diffFromBaseMonthly > 0 ? '+' : ''}${formatCurrency(row.diffFromBaseMonthly)} / 月`
-                }}
+                <template v-if="row.diffFromBaseMonthly === 0">—</template>
+                <BaseAnimatedCurrency
+                  v-else
+                  :amount="Math.abs(row.diffFromBaseMonthly)"
+                  :prefix="row.diffFromBaseMonthly > 0 ? '+' : '-'"
+                  suffix=" / 月"
+                />
               </td>
               <td class="text-ink-secondary px-3 py-2.5">
                 <BaseAnimatedCurrency :amount="row.totalPayment" />

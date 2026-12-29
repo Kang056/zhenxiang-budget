@@ -79,11 +79,11 @@
   0% {
     transform: translateY(0) scale(1);
   }
-  38% {
-    transform: translateY(-3px) scale(1.09);
+  35% {
+    transform: translateY(-4px) scale(1.12);
   }
-  72% {
-    transform: translateY(1px) scale(0.98);
+  70% {
+    transform: translateY(1px) scale(0.97);
   }
   100% {
     transform: translateY(0) scale(1);

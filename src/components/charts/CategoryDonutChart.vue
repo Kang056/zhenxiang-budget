@@ -191,7 +191,7 @@ function handleLeave(): void {
               {{ item.label }}
             </span>
             <span class="text-ink-secondary font-mono tabular-nums">
-              {{ formatCurrency(item.amount) }}
+              <BaseAnimatedCurrency :amount="item.amount" />
               <span class="text-ink-muted ml-1">({{ formatPercent(item.percentage) }})</span>
             </span>
           </div>
