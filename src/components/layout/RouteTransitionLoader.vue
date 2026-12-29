@@ -10,159 +10,202 @@ const logoUrl = resolveAssetUrl('favicon.svg');
 
 interface FlyingMoneyItem {
   readonly id: number;
-  readonly kind: 'coin' | 'bill' | 'sparkle';
+  readonly kind: 'coin' | 'bill';
   readonly leftPercent: number;
+  /** 採負延遲均勻錯開於完整週期內，確保第 0 秒即滿布各高度且源源不絕無空白 */
   readonly delaySec: number;
   readonly durationSec: number;
   readonly driftPx: number;
   readonly sizeClass: string;
 }
 
-/** 接近滿版的多層次往上方飛走金幣、紙鈔與星芒粒子群 */
+/**
+ * 僅分布於畫面左側（4%–24%）與右側（72%–92%），完全避開中央旋轉舞台，
+ * 搭配負延遲與較慢飛升週期（3.4s–4.4s）呈現源源不絕的長翅膀飛錢特效
+ */
 const flyingItems: readonly FlyingMoneyItem[] = [
+  // 左側群組（10 組均勻錯開）
   {
     id: 1,
     kind: 'coin',
-    leftPercent: 5,
-    delaySec: 0.0,
-    durationSec: 1.75,
-    driftPx: 24,
-    sizeClass: 'h-12 w-12 sm:h-14 sm:w-14',
+    leftPercent: 4,
+    delaySec: -0.2,
+    durationSec: 3.6,
+    driftPx: 14,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
   },
   {
     id: 2,
     kind: 'bill',
-    leftPercent: 12,
-    delaySec: 0.35,
-    durationSec: 1.95,
-    driftPx: -20,
-    sizeClass: 'h-11 w-16 sm:h-12 sm:w-18',
+    leftPercent: 14,
+    delaySec: -0.6,
+    durationSec: 4.1,
+    driftPx: -12,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
   },
   {
     id: 3,
     kind: 'coin',
-    leftPercent: 20,
-    delaySec: 0.12,
-    durationSec: 1.65,
-    driftPx: 28,
-    sizeClass: 'h-10 w-10 sm:h-12 sm:w-12',
+    leftPercent: 22,
+    delaySec: -1.0,
+    durationSec: 3.8,
+    driftPx: 10,
+    sizeClass: 'h-11 w-20 sm:h-13 sm:w-24',
   },
   {
     id: 4,
-    kind: 'sparkle',
-    leftPercent: 27,
-    delaySec: 0.55,
-    durationSec: 1.55,
-    driftPx: -16,
-    sizeClass: 'h-8 w-8 sm:h-10 sm:w-10',
+    kind: 'bill',
+    leftPercent: 7,
+    delaySec: -1.45,
+    durationSec: 4.2,
+    driftPx: 16,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
   },
   {
     id: 5,
-    kind: 'bill',
-    leftPercent: 34,
-    delaySec: 0.22,
-    durationSec: 1.85,
-    driftPx: 22,
-    sizeClass: 'h-12 w-16 sm:h-14 sm:w-20',
+    kind: 'coin',
+    leftPercent: 18,
+    delaySec: -1.85,
+    durationSec: 3.5,
+    driftPx: -14,
+    sizeClass: 'h-13 w-24 sm:h-15 sm:w-28',
   },
   {
     id: 6,
-    kind: 'coin',
-    leftPercent: 42,
-    delaySec: 0.68,
-    durationSec: 1.7,
-    driftPx: -26,
-    sizeClass: 'h-14 w-14 sm:h-16 sm:w-16',
+    kind: 'bill',
+    leftPercent: 10,
+    delaySec: -2.25,
+    durationSec: 3.9,
+    driftPx: 12,
+    sizeClass: 'h-11 w-24 sm:h-13 sm:w-28',
   },
   {
     id: 7,
-    kind: 'bill',
-    leftPercent: 51,
-    delaySec: 0.08,
-    durationSec: 1.9,
-    driftPx: 18,
-    sizeClass: 'h-11 w-16 sm:h-13 sm:w-19',
+    kind: 'coin',
+    leftPercent: 23,
+    delaySec: -2.65,
+    durationSec: 4.0,
+    driftPx: -10,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
   },
   {
     id: 8,
-    kind: 'coin',
-    leftPercent: 59,
-    delaySec: 0.45,
-    durationSec: 1.65,
-    driftPx: -24,
-    sizeClass: 'h-11 w-11 sm:h-13 sm:w-13',
+    kind: 'bill',
+    leftPercent: 5,
+    delaySec: -3.05,
+    durationSec: 3.7,
+    driftPx: 14,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
   },
   {
     id: 9,
-    kind: 'sparkle',
-    leftPercent: 66,
-    delaySec: 0.28,
-    durationSec: 1.5,
-    driftPx: 20,
-    sizeClass: 'h-9 w-9 sm:h-11 sm:w-11',
+    kind: 'coin',
+    leftPercent: 15,
+    delaySec: -3.4,
+    durationSec: 4.3,
+    driftPx: -12,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
   },
   {
     id: 10,
     kind: 'bill',
-    leftPercent: 73,
-    delaySec: 0.15,
-    durationSec: 1.8,
-    driftPx: -18,
-    sizeClass: 'h-12 w-16 sm:h-14 sm:w-20',
+    leftPercent: 20,
+    delaySec: -3.75,
+    durationSec: 3.8,
+    driftPx: 10,
+    sizeClass: 'h-11 w-24 sm:h-13 sm:w-28',
   },
+
+  // 右側群組（10 組均勻錯開）
   {
     id: 11,
-    kind: 'coin',
-    leftPercent: 81,
-    delaySec: 0.5,
-    durationSec: 1.75,
-    driftPx: 26,
-    sizeClass: 'h-14 w-14 sm:h-16 sm:w-16',
+    kind: 'bill',
+    leftPercent: 74,
+    delaySec: -0.35,
+    durationSec: 3.9,
+    driftPx: -12,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
   },
   {
     id: 12,
-    kind: 'bill',
-    leftPercent: 88,
-    delaySec: 0.3,
-    durationSec: 1.92,
-    driftPx: -22,
-    sizeClass: 'h-11 w-16 sm:h-12 sm:w-18',
+    kind: 'coin',
+    leftPercent: 84,
+    delaySec: -0.75,
+    durationSec: 3.6,
+    driftPx: 14,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
   },
   {
     id: 13,
-    kind: 'coin',
-    leftPercent: 93,
-    delaySec: 0.72,
-    durationSec: 1.68,
-    driftPx: -18,
-    sizeClass: 'h-10 w-10 sm:h-12 sm:w-12',
+    kind: 'bill',
+    leftPercent: 90,
+    delaySec: -1.15,
+    durationSec: 4.2,
+    driftPx: -16,
+    sizeClass: 'h-11 w-24 sm:h-13 sm:w-28',
   },
   {
     id: 14,
     kind: 'coin',
-    leftPercent: 16,
-    delaySec: 0.88,
-    durationSec: 1.72,
-    driftPx: 30,
-    sizeClass: 'h-13 w-13 sm:h-15 sm:w-15',
+    leftPercent: 77,
+    delaySec: -1.55,
+    durationSec: 3.8,
+    driftPx: 10,
+    sizeClass: 'h-13 w-24 sm:h-15 sm:w-28',
   },
   {
     id: 15,
     kind: 'bill',
-    leftPercent: 46,
-    delaySec: 0.92,
-    durationSec: 1.82,
-    driftPx: -28,
-    sizeClass: 'h-12 w-18 sm:h-14 sm:w-20',
+    leftPercent: 86,
+    delaySec: -1.95,
+    durationSec: 4.0,
+    driftPx: -14,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
   },
   {
     id: 16,
     kind: 'coin',
-    leftPercent: 77,
-    delaySec: 0.82,
-    durationSec: 1.62,
-    driftPx: 22,
-    sizeClass: 'h-12 w-12 sm:h-14 sm:w-14',
+    leftPercent: 72,
+    delaySec: -2.35,
+    durationSec: 3.5,
+    driftPx: 12,
+    sizeClass: 'h-11 w-20 sm:h-13 sm:w-24',
+  },
+  {
+    id: 17,
+    kind: 'bill',
+    leftPercent: 81,
+    delaySec: -2.75,
+    durationSec: 4.3,
+    driftPx: -10,
+    sizeClass: 'h-12 w-26 sm:h-14 sm:w-30',
+  },
+  {
+    id: 18,
+    kind: 'coin',
+    leftPercent: 91,
+    delaySec: -3.15,
+    durationSec: 3.7,
+    driftPx: -14,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
+  },
+  {
+    id: 19,
+    kind: 'bill',
+    leftPercent: 75,
+    delaySec: -3.55,
+    durationSec: 4.1,
+    driftPx: 12,
+    sizeClass: 'h-11 w-24 sm:h-13 sm:w-28',
+  },
+  {
+    id: 20,
+    kind: 'coin',
+    leftPercent: 87,
+    delaySec: -3.9,
+    durationSec: 3.8,
+    driftPx: -12,
+    sizeClass: 'h-12 w-22 sm:h-14 sm:w-26',
   },
 ];
 
@@ -193,12 +236,12 @@ const orbitUtilities: readonly OrbitUtilityItem[] = [
       aria-live="polite"
       aria-label="頁面載入中"
     >
-      <!-- 接近滿版：金幣、紙鈔與星芒往上方飛走特效層 -->
+      <!-- 左右兩側源源不絕：長翅膀的金幣與紙鈔拍翅往上方飛走 -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
           v-for="item in flyingItems"
           :key="item.id"
-          class="animate-money-fly-up absolute top-1/2"
+          class="animate-money-fly-up absolute top-1/2 -translate-x-1/2"
           :style="{
             left: `${item.leftPercent}%`,
             animationDelay: `${item.delaySec}s`,
@@ -206,23 +249,44 @@ const orbitUtilities: readonly OrbitUtilityItem[] = [
             '--fly-drift': `${item.driftPx}px`,
           }"
         >
-          <!-- 放大金幣 SVG -->
-          <svg v-if="item.kind === 'coin'" viewBox="0 0 48 48" :class="item.sizeClass" fill="none">
-            <circle cx="24" cy="24" r="22" fill="var(--color-accent)" fill-opacity="0.92" />
+          <!-- 長翅膀金幣 SVG -->
+          <svg v-if="item.kind === 'coin'" viewBox="0 0 96 52" :class="item.sizeClass" fill="none">
+            <!-- 左翼 -->
+            <g class="animate-wing-left">
+              <path
+                d="M32 27C23 23 13 13 4 14c3 6 8 10 13 12-6 1-11 2-14 5 5 3 11 4 16 3-4 2-7 5-8 8 8 1 16-3 21-9Z"
+                fill="var(--color-surface-elevated)"
+                stroke="var(--color-accent)"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </g>
+            <!-- 右翼 -->
+            <g class="animate-wing-right">
+              <path
+                d="M64 27c9-4 19-14 28-13-3 6-8 10-13 12 6 1 11 2 14 5-5 3-11 4-16 3 4 2 7 5 8 8-8 1-16-3-21-9Z"
+                fill="var(--color-surface-elevated)"
+                stroke="var(--color-accent)"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </g>
+            <!-- 金幣本體 -->
+            <circle cx="48" cy="27" r="18" fill="var(--color-accent)" fill-opacity="0.95" />
             <circle
-              cx="24"
-              cy="24"
-              r="17"
+              cx="48"
+              cy="27"
+              r="13.5"
               stroke="var(--color-accent-soft)"
-              stroke-width="2.2"
-              stroke-dasharray="4 2.5"
+              stroke-width="1.8"
+              stroke-dasharray="3.5 2"
             />
             <text
-              x="24"
-              y="31"
+              x="48"
+              y="33"
               text-anchor="middle"
               fill="var(--color-ink-inverse)"
-              font-size="20"
+              font-size="16"
               font-weight="700"
               class="font-mono"
             >
@@ -230,51 +294,62 @@ const orbitUtilities: readonly OrbitUtilityItem[] = [
             </text>
           </svg>
 
-          <!-- 放大紙鈔 SVG -->
-          <svg
-            v-else-if="item.kind === 'bill'"
-            viewBox="0 0 60 36"
-            :class="item.sizeClass"
-            fill="none"
-          >
+          <!-- 長翅膀紙鈔 SVG -->
+          <svg v-else viewBox="0 0 112 50" :class="item.sizeClass" fill="none">
+            <!-- 左翼 -->
+            <g class="animate-wing-left">
+              <path
+                d="M31 25C22 21 12 11 3 12c3 6 8 10 13 12-6 1-11 2-13 5 5 3 11 4 16 3-4 2-7 5-8 8 8 1 15-3 20-9Z"
+                fill="var(--color-surface-elevated)"
+                stroke="var(--color-brand)"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </g>
+            <!-- 右翼 -->
+            <g class="animate-wing-right">
+              <path
+                d="M81 25c9-4 19-14 28-13-3 6-8 10-13 12 6 1 11 2 13 5-5 3-11 4-16 3 4 2 7 5 8 8-8 1-15-3-20-9Z"
+                fill="var(--color-surface-elevated)"
+                stroke="var(--color-brand)"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </g>
+            <!-- 紙鈔本體 -->
             <rect
-              x="2"
-              y="2"
-              width="56"
-              height="32"
-              rx="6"
+              x="30"
+              y="10"
+              width="52"
+              height="30"
+              rx="5.5"
               fill="var(--color-brand)"
-              fill-opacity="0.9"
+              fill-opacity="0.93"
               stroke="var(--color-brand-soft)"
-              stroke-width="2"
+              stroke-width="1.8"
             />
             <rect
-              x="7"
-              y="7"
-              width="46"
-              height="22"
-              rx="3"
+              x="35"
+              y="15"
+              width="42"
+              height="20"
+              rx="2.5"
               stroke="var(--color-brand-soft)"
               stroke-opacity="0.55"
               stroke-width="1.2"
             />
-            <circle cx="30" cy="18" r="8" fill="var(--color-brand-soft)" fill-opacity="0.28" />
+            <circle cx="56" cy="25" r="7" fill="var(--color-brand-soft)" fill-opacity="0.28" />
             <text
-              x="30"
-              y="23"
+              x="56"
+              y="29.5"
               text-anchor="middle"
               fill="var(--color-ink-inverse)"
-              font-size="14"
+              font-size="13"
               font-weight="700"
               class="font-mono"
             >
               $
             </text>
-          </svg>
-
-          <!-- 閃耀星芒 SVG -->
-          <svg v-else viewBox="0 0 32 32" :class="item.sizeClass" fill="var(--color-accent)">
-            <path d="M16 2 19.5 12.5 30 16 19.5 19.5 16 30 12.5 19.5 2 16 12.5 12.5 16 2Z" />
           </svg>
         </div>
       </div>
