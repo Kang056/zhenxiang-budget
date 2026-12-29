@@ -64,7 +64,7 @@ test.describe('振翔富琚支出總覽端到端驗收', () => {
     await waitLoaderHidden(page);
 
     // 應自動同步並更新為試算表最新數據（1000 + 1488 + 8888 = 11376，年度月均 7200/12 = 600）
-    await expect(page.getByTestId('data-source-badge')).toContainText('試算表即時同步');
+    await expect(page.getByTestId('data-source-badge')).toHaveCount(0);
     await expect(page.getByText('$11,376').first()).toBeVisible();
     await expect(page.getByText('$600 / 月')).toBeVisible();
 
@@ -149,7 +149,6 @@ test.describe('振翔富琚支出總覽端到端驗收', () => {
     await waitLoaderHidden(page);
 
     // 2000 + 300 + 200 + 1488 + 999 + 500 = 5487
-    await expect(page.getByTestId('data-source-badge')).toContainText('試算表即時同步');
     await expect(page.getByText('$5,487').first()).toBeVisible();
     expect(runtimeErrors).toEqual([]);
   });

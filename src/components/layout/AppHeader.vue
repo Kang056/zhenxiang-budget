@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
-import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import type { SheetSyncState } from '@/types/budget';
 import { resolveAssetUrl } from '@/utils/formatters';
 
 interface Props {
-  isCustomized: boolean;
   isEditMode: boolean;
   sourceSheetUrl: string;
   syncState: SheetSyncState;
@@ -55,25 +53,6 @@ const navItems = [
 ] as const;
 
 const logoUrl = resolveAssetUrl('favicon.svg');
-
-const statusBadge = computed<{
-  readonly label: string;
-  readonly tone: 'brand' | 'accent' | 'neutral' | 'danger' | 'success';
-}>(() => {
-  if (props.syncState.status === 'syncing') {
-    return { label: '同步試算表中…', tone: 'neutral' };
-  }
-  if (props.syncState.status === 'error') {
-    return { label: '試算表未同步（離線基準）', tone: 'accent' };
-  }
-  if (props.isCustomized) {
-    return { label: '已自訂編輯', tone: 'accent' };
-  }
-  if (props.syncState.source === 'sheet') {
-    return { label: '試算表即時同步', tone: 'success' };
-  }
-  return { label: '試算表基準', tone: 'brand' };
-});
 </script>
 
 <template>
@@ -93,16 +72,11 @@ const statusBadge = computed<{
           alt="振翔富琚支出總覽 Logo"
           class="h-8 w-8 shrink-0 rounded-lg sm:h-9 sm:w-9"
         />
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span
-            class="text-ink font-serif text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
-          >
-            振翔富琚支出總覽
-          </span>
-          <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">
-            {{ statusBadge.label }}
-          </BaseBadge>
-        </div>
+        <span
+          class="text-ink font-serif text-base font-bold tracking-tight whitespace-nowrap sm:text-lg"
+        >
+          振翔富琚支出總覽
+        </span>
       </RouterLink>
 
       <nav
