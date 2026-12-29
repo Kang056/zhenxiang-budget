@@ -11,7 +11,7 @@ import type {
   ExpenseCategoryKey,
 } from '@/types/budget';
 import { computeCategoryShares } from '@/utils/budgetStats';
-import { formatInterestRate, formatPercent } from '@/utils/formatters';
+import { formatInterestRate } from '@/utils/formatters';
 
 interface Props {
   records: readonly ComputedMonthlyRecord[];
@@ -292,56 +292,19 @@ function getMonthShares(record: ComputedMonthlyRecord): readonly CategoryShareIt
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
+                <div class="space-y-4">
                   <CategoryDonutChart
                     :items="getMonthShares(record)"
                     :title="`${record.id} 支出佔比分布`"
                     :center-label="chartIncludeMortgage ? '含房貸總計' : '生活開銷合計'"
                   />
 
-                  <div class="space-y-3">
-                    <h4 class="text-ink font-serif text-sm font-bold">各項開銷金額長條比較</h4>
-                    <div class="space-y-2.5">
-                      <div
-                        v-for="item in getMonthShares(record)"
-                        :key="item.key"
-                        class="space-y-1 text-xs"
-                      >
-                        <div class="flex items-center justify-between gap-2 tabular-nums">
-                          <span class="text-ink inline-flex items-center gap-1.5 font-medium">
-                            <span
-                              class="h-2.5 w-2.5 shrink-0 rounded-full"
-                              :style="{ backgroundColor: item.colorVar }"
-                              aria-hidden="true"
-                            />
-                            {{ item.label }}
-                          </span>
-                          <span class="text-ink-secondary font-mono">
-                            <BaseAnimatedCurrency :amount="item.amount" />
-                            <span class="text-ink-muted ml-1">
-                              ({{ formatPercent(item.percentage) }})
-                            </span>
-                          </span>
-                        </div>
-                        <div class="bg-surface-muted h-2.5 w-full overflow-hidden rounded-full">
-                          <div
-                            class="h-full rounded-full transition-all duration-300"
-                            :style="{
-                              width: `${Math.max(item.amount > 0 ? 3 : 0, Math.min(100, item.percentage * 100))}%`,
-                              backgroundColor: item.colorVar,
-                            }"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <p
-                      v-if="record.extraNote"
-                      class="bg-accent-soft/75 text-accent rounded-[var(--radius-control)] px-3 py-2 text-xs leading-relaxed"
-                    >
-                      額外支出備註：{{ record.extraNote }}
-                    </p>
-                  </div>
+                  <p
+                    v-if="record.extraNote"
+                    class="bg-accent-soft/75 text-accent rounded-[var(--radius-control)] px-3 py-2 text-xs leading-relaxed"
+                  >
+                    額外支出備註：{{ record.extraNote }}
+                  </p>
                 </div>
               </div>
             </td>
