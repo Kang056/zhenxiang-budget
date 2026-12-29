@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import { useTrendLineReveal } from '@/composables/useMotion';
 import type { ComputedMonthlyRecord } from '@/types/budget';
 import { formatCompactCurrency, formatCurrency } from '@/utils/formatters';
 
@@ -104,6 +105,9 @@ const focusedDiffFromAvg = computed(() => {
   if (!focusedPoint.value) return 0;
   return focusedPoint.value.val - averageValue.value;
 });
+
+const trendSignature = computed(() => points.value.map((pt) => `${pt.rec.id}:${pt.val}`).join('|'));
+useTrendLineReveal(svgRef, trendSignature);
 
 function updateTooltipPosition(idx: number): void {
   const containerEl = containerRef.value;
@@ -210,6 +214,7 @@ function handleScroll(): void {
           <!-- 平均線 -->
           <line
             v-if="series.length > 0"
+            data-trend-avg
             :x1="padLeft"
             :x2="svgWidth - padRight"
             :y1="avgY"
@@ -220,9 +225,16 @@ function handleScroll(): void {
           />
 
           <!-- 面積與折線 -->
-          <path v-if="areaPath" :d="areaPath" fill="var(--color-brand)" fill-opacity="0.12" />
+          <path
+            v-if="areaPath"
+            data-trend-area
+            :d="areaPath"
+            fill="var(--color-brand)"
+            fill-opacity="0.12"
+          />
           <path
             v-if="polylinePath"
+            data-trend-line
             :d="polylinePath"
             fill="none"
             stroke="var(--color-brand)"
@@ -264,6 +276,7 @@ function handleScroll(): void {
               fill="transparent"
             />
             <circle
+              data-trend-dot
               :cx="pt.x"
               :cy="pt.y"
               :r="hoveredIdx === idx ? 6 : 3.5"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
+import { useDonutChartReveal } from '@/composables/useMotion';
 import type { CategoryShareItem } from '@/types/budget';
 import { formatCurrency, formatPercent } from '@/utils/formatters';
 
@@ -62,6 +63,11 @@ const slices = computed<readonly DonutSlice[]>(() => {
 const focusedItem = computed(() =>
   hoveredKey.value ? (props.items.find((i) => i.key === hoveredKey.value) ?? null) : null,
 );
+
+const donutSignature = computed(() =>
+  props.items.map((item) => `${item.key}:${item.amount}`).join('|'),
+);
+useDonutChartReveal(wrapperRef, donutSignature);
 
 function updateTooltipPosition(key: string): void {
   const wrapperEl = wrapperRef.value;
@@ -141,6 +147,7 @@ function handleLeave(): void {
           <circle
             v-for="slice in slices"
             :key="slice.item.key"
+            data-donut-slice
             cx="90"
             cy="90"
             :r="radius"
@@ -197,6 +204,7 @@ function handleLeave(): void {
           </div>
           <div class="bg-surface-muted mt-1.5 h-1.5 w-full overflow-hidden rounded-full">
             <div
+              data-donut-bar
               class="h-full rounded-full transition-all duration-300"
               :style="{
                 width: `${Math.min(100, item.percentage * 100)}%`,

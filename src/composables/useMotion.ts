@@ -177,9 +177,48 @@ export function useSectionReveal(
 }
 
 /**
+ * 若跳頁 Loading 遮罩正在顯示，待遮罩退場後再播放首屏圖表動畫，避免動畫在遮罩後方被錯過
+ */
+function waitUntilLoaderClear(onReady: () => void): () => void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    onReady();
+    return () => {};
+  }
+
+  if (!document.querySelector('[data-testid="route-loader"]')) {
+    onReady();
+    return () => {};
+  }
+
+  let cancelled = false;
+  let attempts = 0;
+  let timerId: number | null = null;
+
+  const check = (): void => {
+    if (cancelled) return;
+    attempts += 1;
+    if (!document.querySelector('[data-testid="route-loader"]') || attempts >= 26) {
+      onReady();
+      return;
+    }
+    timerId = window.setTimeout(check, 100);
+  };
+
+  timerId = window.setTimeout(check, 120);
+
+  return () => {
+    cancelled = true;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
+  };
+}
+
+/**
  * 堆疊柱狀圖逐層往上疊加 GSAP 動畫：
  * - 每根柱子由最底層（segIdx=0）往最頂層一層一層長高並伴隨微彈性落位
- * - 初次捲動進入可視區觸發，且當篩選條件或資料更新時自動重播
+ * - 初次捲動進入可視區觸發（並自動等待跳頁 Loading 結束），資料更新時自動重播
  * - 嚴格以 gsap.context() 管理並尊重 prefers-reduced-motion
  */
 export function useStackedBarReveal(
@@ -187,6 +226,7 @@ export function useStackedBarReveal(
   dataSignature: Ref<string>,
 ): void {
   let ctx: gsap.Context | null = null;
+  let cancelWait: (() => void) | null = null;
   let hasEnteredView = false;
 
   function playLayeredStackAnimation(): void {
@@ -247,7 +287,7 @@ export function useStackedBarReveal(
         once: true,
         onEnter: () => {
           hasEnteredView = true;
-          playLayeredStackAnimation();
+          cancelWait = waitUntilLoaderClear(playLayeredStackAnimation);
         },
       });
     }, svgEl);
@@ -262,6 +302,248 @@ export function useStackedBarReveal(
   });
 
   onBeforeUnmount(() => {
+    if (cancelWait) {
+      cancelWait();
+      cancelWait = null;
+    }
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+  });
+}
+
+/**
+ * 折線圖逐段往後繪製 GSAP 動畫：
+ * - 折線主線以 strokeDashoffset 由左至右連續繪製延伸
+ * - 數據節點沿時間軸依序彈出、平均線由左展開、面積漸層跟隨淡入
+ */
+export function useTrendLineReveal(
+  svgRef: Ref<SVGSVGElement | null>,
+  dataSignature: Ref<string>,
+): void {
+  let ctx: gsap.Context | null = null;
+  let cancelWait: (() => void) | null = null;
+  let hasEnteredView = false;
+
+  function playTrendAnimation(): void {
+    const svgEl = svgRef.value;
+    if (!svgEl || prefersReducedMotion()) {
+      return;
+    }
+
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+
+    ctx = gsap.context(() => {
+      const linePath = svgEl.querySelector<SVGPathElement>('[data-trend-line]');
+      const areaPath = svgEl.querySelector<SVGPathElement>('[data-trend-area]');
+      const avgLine = svgEl.querySelector<SVGLineElement>('[data-trend-avg]');
+      const dots = Array.from(svgEl.querySelectorAll<SVGCircleElement>('[data-trend-dot]'));
+
+      if (avgLine) {
+        gsap.fromTo(
+          avgLine,
+          { scaleX: 0, opacity: 0, transformOrigin: '0% 50%' },
+          {
+            scaleX: 1,
+            opacity: 1,
+            duration: 0.7,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+
+      if (linePath) {
+        const totalLength = linePath.getTotalLength();
+        if (totalLength > 0) {
+          gsap.fromTo(
+            linePath,
+            {
+              strokeDasharray: totalLength,
+              strokeDashoffset: totalLength,
+            },
+            {
+              strokeDashoffset: 0,
+              duration: 1.25,
+              ease: 'power2.inOut',
+              clearProps: 'strokeDasharray,strokeDashoffset',
+            },
+          );
+        }
+      }
+
+      if (areaPath) {
+        gsap.fromTo(
+          areaPath,
+          { opacity: 0, scaleY: 0, transformOrigin: '50% 100%' },
+          {
+            opacity: 1,
+            scaleY: 1,
+            duration: 0.85,
+            delay: 0.25,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+
+      if (dots.length > 0) {
+        gsap.fromTo(
+          dots,
+          { scale: 0, opacity: 0, transformOrigin: '50% 50%' },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: 0.36,
+            delay: 0.12,
+            stagger: Math.min(0.06, 0.95 / dots.length),
+            ease: 'back.out(2)',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+    }, svgEl);
+  }
+
+  onMounted(async () => {
+    await nextTick();
+    const svgEl = svgRef.value;
+    if (!svgEl || prefersReducedMotion()) {
+      hasEnteredView = true;
+      return;
+    }
+
+    ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: svgEl,
+        start: 'top 92%',
+        once: true,
+        onEnter: () => {
+          hasEnteredView = true;
+          cancelWait = waitUntilLoaderClear(playTrendAnimation);
+        },
+      });
+    }, svgEl);
+  });
+
+  watch(dataSignature, async (nextSig, prevSig) => {
+    if (nextSig === prevSig || !hasEnteredView || prefersReducedMotion()) {
+      return;
+    }
+    await nextTick();
+    playTrendAnimation();
+  });
+
+  onBeforeUnmount(() => {
+    if (cancelWait) {
+      cancelWait();
+      cancelWait = null;
+    }
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+  });
+}
+
+/**
+ * 圓環佔比圖 GSAP 動態特效：
+ * - 圓環本體微幅旋轉展開，各切片依序由 0 繪製出來
+ * - 右側各項佔比進度條由左向右依序伸長
+ */
+export function useDonutChartReveal(
+  wrapperRef: Ref<HTMLElement | null>,
+  dataSignature: Ref<string>,
+): void {
+  let ctx: gsap.Context | null = null;
+  let cancelWait: (() => void) | null = null;
+  let hasEnteredView = false;
+
+  function playDonutAnimation(): void {
+    const rootEl = wrapperRef.value;
+    if (!rootEl || prefersReducedMotion()) {
+      return;
+    }
+
+    if (ctx) {
+      ctx.revert();
+      ctx = null;
+    }
+
+    ctx = gsap.context(() => {
+      const slices = Array.from(rootEl.querySelectorAll<SVGCircleElement>('[data-donut-slice]'));
+      const bars = Array.from(rootEl.querySelectorAll<HTMLElement>('[data-donut-bar]'));
+
+      if (slices.length > 0) {
+        gsap.fromTo(
+          slices,
+          { opacity: 0, scale: 0.86, transformOrigin: '50% 50%' },
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.52,
+            stagger: 0.08,
+            ease: 'back.out(1.5)',
+            clearProps: 'transform,opacity',
+          },
+        );
+      }
+
+      if (bars.length > 0) {
+        gsap.fromTo(
+          bars,
+          { scaleX: 0, transformOrigin: '0% 50%' },
+          {
+            scaleX: 1,
+            duration: 0.6,
+            delay: 0.1,
+            stagger: 0.07,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+        );
+      }
+    }, rootEl);
+  }
+
+  onMounted(async () => {
+    await nextTick();
+    const rootEl = wrapperRef.value;
+    if (!rootEl || prefersReducedMotion()) {
+      hasEnteredView = true;
+      return;
+    }
+
+    ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: rootEl,
+        start: 'top 92%',
+        once: true,
+        onEnter: () => {
+          hasEnteredView = true;
+          cancelWait = waitUntilLoaderClear(playDonutAnimation);
+        },
+      });
+    }, rootEl);
+  });
+
+  watch(dataSignature, async (nextSig, prevSig) => {
+    if (nextSig === prevSig || !hasEnteredView || prefersReducedMotion()) {
+      return;
+    }
+    await nextTick();
+    playDonutAnimation();
+  });
+
+  onBeforeUnmount(() => {
+    if (cancelWait) {
+      cancelWait();
+      cancelWait = null;
+    }
     if (ctx) {
       ctx.revert();
       ctx = null;
