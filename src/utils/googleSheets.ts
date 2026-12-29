@@ -16,6 +16,28 @@ const VALID_ANNUAL_CATEGORIES: ReadonlySet<string> = new Set<AnnualExpenseCatego
   'AI',
 ]);
 
+interface GvizCell {
+  readonly v?: string | number | boolean | null;
+  readonly f?: string | null;
+}
+
+interface GvizColumn {
+  readonly label?: string;
+}
+
+interface GvizRow {
+  readonly c?: readonly (GvizCell | null)[];
+}
+
+interface GvizResponse {
+  readonly status?: string;
+  readonly table?: {
+    readonly cols?: readonly GvizColumn[];
+    readonly rows?: readonly GvizRow[];
+  };
+  readonly errors?: readonly { readonly detailed_message?: string; readonly message?: string }[];
+}
+
 /**
  * 從 Google Sheets 網址擷取試算表 ID
  */
@@ -26,7 +48,14 @@ export function extractSpreadsheetId(sheetUrl: string): string | null {
 }
 
 /**
- * 組合 Google Visualization API CSV 匯出端點（支援瀏覽器 CORS 直接存取公開試算表）
+ * 判斷連結是否為 Google Drive 上直接上傳之原生 .xlsx 檔案（帶有 rtpof=true）
+ */
+export function isDriveNativeExcelUrl(sheetUrl: string): boolean {
+  return /[?&]rtpof=true(?:&|$)/i.test(sheetUrl);
+}
+
+/**
+ * 組合 Google Visualization API CSV 匯出端點（明確指定 headers=1 避免表頭合併）
  */
 export function buildGoogleSheetCsvUrl(
   spreadsheetId: string,
@@ -35,6 +64,27 @@ export function buildGoogleSheetCsvUrl(
 ): string {
   const params = new URLSearchParams({
     tqx: 'out:csv',
+    headers: '1',
+    sheet: sheetName,
+  });
+  if (cacheBust !== undefined) {
+    params.set('_', String(cacheBust));
+  }
+  return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?${params.toString()}`;
+}
+
+/**
+ * 組合 Google Visualization API JSONP 端點（透過 <script> 載入可完全繞過瀏覽器 CORS 限制）
+ */
+export function buildGoogleSheetJsonpUrl(
+  spreadsheetId: string,
+  sheetName: string,
+  handlerName: string,
+  cacheBust?: number,
+): string {
+  const params = new URLSearchParams({
+    tqx: `out:json;responseHandler:${handlerName}`,
+    headers: '1',
     sheet: sheetName,
   });
   if (cacheBust !== undefined) {
@@ -98,6 +148,39 @@ export function parseCsvRows(csvText: string): string[][] {
   return rows;
 }
 
+/**
+ * 將 Google Visualization JSON 回應轉換為標準二維字串陣列（首列為表頭）
+ */
+export function convertGvizTableToRows(payload: GvizResponse): string[][] {
+  const cols = payload.table?.cols ?? [];
+  const dataRows = payload.table?.rows ?? [];
+  if (cols.length === 0) return [];
+
+  const headerRow = cols.map((col) => (col.label ?? '').trim());
+  const rows: string[][] = [];
+
+  if (headerRow.some((label) => label !== '')) {
+    rows.push(headerRow);
+  }
+
+  for (const row of dataRows) {
+    const cells = row.c ?? [];
+    const parsedRow = cells.map((cell) => {
+      if (!cell) return '';
+      if (typeof cell.f === 'string' && cell.f.trim() !== '') {
+        return cell.f.trim();
+      }
+      if (cell.v === null || cell.v === undefined) {
+        return '';
+      }
+      return String(cell.v).trim();
+    });
+    rows.push(parsedRow);
+  }
+
+  return rows;
+}
+
 /** 解析金額文字（如 "$1,488"、"$0"、"6315"）為非負整數 */
 function parseAmountCell(raw: string | undefined): number {
   if (!raw) return 0;
@@ -108,12 +191,41 @@ function parseAmountCell(raw: string | undefined): number {
   return Math.round(num);
 }
 
-/** 解析年月欄位（支援 YYYY/MM、YYYY-MM、YYYY/M），不符格式回傳 null */
+/** 解析年月欄位（支援 YYYY/MM、YYYY-MM、YYYY年M月、gviz Date(YYYY,M,D)），不符格式回傳 null */
 function parseYearMonthCell(
   raw: string | undefined,
 ): { readonly id: string; readonly year: number; readonly month: number } | null {
   if (!raw) return null;
   const trimmed = raw.trim();
+
+  // Google Visualization JSON 日期格式：Date(2025,5,1)（月份為 0-indexed）
+  const gvizDateMatch = /^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*(?:,\s*\d{1,2})?\s*\)$/i.exec(trimmed);
+  if (gvizDateMatch) {
+    const year = Number(gvizDateMatch[1]);
+    const month = Number(gvizDateMatch[2]) + 1;
+    if (Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12) {
+      return {
+        id: `${String(year).padStart(4, '0')}/${String(month).padStart(2, '0')}`,
+        year,
+        month,
+      };
+    }
+  }
+
+  // 中文格式：2025年6月 / 2025年06月
+  const zhMatch = /^(\d{4})\s*年\s*(\d{1,2})\s*月/.exec(trimmed);
+  if (zhMatch) {
+    const year = Number(zhMatch[1]);
+    const month = Number(zhMatch[2]);
+    if (Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12) {
+      return {
+        id: `${String(year).padStart(4, '0')}/${String(month).padStart(2, '0')}`,
+        year,
+        month,
+      };
+    }
+  }
+
   const match = /^(\d{4})[/-](\d{1,2})(?:[/-]\d{1,2})?$/.exec(trimmed);
   if (!match) return null;
   const year = Number(match[1]);
@@ -139,7 +251,6 @@ function parseRateCell(raw: string | undefined): number | null {
 
   const num = Number(trimmed);
   if (!Number.isFinite(num) || num <= 0) return null;
-  // 若值大於 1 視為百分比數值（例如 2.6），否則視為小數（例如 0.026）
   const normalized = num > 1 ? num / 100 : num;
   return Number(normalized.toFixed(6));
 }
@@ -182,13 +293,12 @@ function findHeaderIndex(headers: readonly string[], candidates: readonly string
 }
 
 /**
- * 解析「總表」CSV 文字為系統標準月度開銷陣列
+ * 將二維列資料解析為系統標準月度開銷陣列
  */
-export function parseMonthlyRecordsFromCsv(
-  csvText: string,
+export function parseMonthlyRecordsFromRows(
+  rows: readonly (readonly string[])[],
   mortgageConfig: MortgageConfig,
 ): MonthlyExpenseRecord[] {
-  const rows = parseCsvRows(csvText);
   if (rows.length < 2) return [];
 
   const headerRow = rows[0] ?? [];
@@ -220,7 +330,6 @@ export function parseMonthlyRecordsFromCsv(
     const sheetMortgage = colMortgage >= 0 ? parseAmountCell(row[colMortgage]) : 0;
     const formulaMortgage = calculateMonthlyMortgage(mortgageRate, mortgageConfig);
 
-    // 若試算表房貸欄有金額且與公式結果不同（例如利率欄空白但房貸欄已顯示實付金額），保留覆寫值
     const mortgageOverride =
       sheetMortgage > 0 && sheetMortgage !== formulaMortgage ? sheetMortgage : null;
 
@@ -244,10 +353,19 @@ export function parseMonthlyRecordsFromCsv(
 }
 
 /**
- * 解析「年度支出」CSV 文字為系統標準年度固定支出陣列
+ * 解析「總表」CSV 文字為系統標準月度開銷陣列
  */
-export function parseAnnualExpensesFromCsv(csvText: string): AnnualFixedExpense[] {
-  const rows = parseCsvRows(csvText);
+export function parseMonthlyRecordsFromCsv(
+  csvText: string,
+  mortgageConfig: MortgageConfig,
+): MonthlyExpenseRecord[] {
+  return parseMonthlyRecordsFromRows(parseCsvRows(csvText), mortgageConfig);
+}
+
+/**
+ * 將二維列資料解析為系統標準年度固定支出陣列
+ */
+function parseAnnualExpensesFromRows(rows: readonly (readonly string[])[]): AnnualFixedExpense[] {
   if (rows.length < 2) return [];
 
   const headerRow = rows[0] ?? [];
@@ -286,6 +404,13 @@ export function parseAnnualExpensesFromCsv(csvText: string): AnnualFixedExpense[
   return items;
 }
 
+/**
+ * 解析「年度支出」CSV 文字為系統標準年度固定支出陣列
+ */
+export function parseAnnualExpensesFromCsv(csvText: string): AnnualFixedExpense[] {
+  return parseAnnualExpensesFromRows(parseCsvRows(csvText));
+}
+
 async function fetchCsvWithTimeout(url: string, timeoutMs: number): Promise<string> {
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => {
@@ -303,9 +428,8 @@ async function fetchCsvWithTimeout(url: string, timeoutMs: number): Promise<stri
     }
     const text = await response.text();
     const trimmed = text.trimStart().toLowerCase();
-    // 防範未公開權限時 Google 回傳 HTML 登入頁
     if (trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html')) {
-      throw new Error('試算表未開放公開檢視，無法讀取 CSV 資料');
+      throw new Error('試算表未開放公開檢視，無法讀取資料');
     }
     return text;
   } finally {
@@ -313,8 +437,89 @@ async function fetchCsvWithTimeout(url: string, timeoutMs: number): Promise<stri
   }
 }
 
+let jsonpSeq = 0;
+
 /**
- * 平行從 Google Sheets 原始試算表拉取「總表」與「年度支出」最新資料
+ * 透過 JSONP <script> 標籤讀取 Google Visualization JSON（完全繞過瀏覽器 CORS 限制）
+ */
+function fetchGvizRowsViaJsonp(
+  spreadsheetId: string,
+  sheetName: string,
+  timeoutMs: number,
+): Promise<string[][]> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('非瀏覽器環境無法使用 JSONP'));
+  }
+
+  return new Promise((resolve, reject) => {
+    jsonpSeq += 1;
+    const handlerName = `__zbGvizCb_${Date.now()}_${jsonpSeq}`;
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = (): void => {
+      globalThis.clearTimeout(timer);
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+      Reflect.deleteProperty(window, handlerName);
+    };
+
+    const timer = globalThis.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('試算表連線逾時'));
+    }, timeoutMs);
+
+    Reflect.set(window, handlerName, (payload: GvizResponse) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (payload.status === 'error') {
+        const detail = payload.errors?.[0]?.detailed_message ?? payload.errors?.[0]?.message;
+        reject(new Error(detail ?? 'Google 試算表回傳錯誤'));
+        return;
+      }
+      resolve(convertGvizTableToRows(payload));
+    });
+
+    script.async = true;
+    script.src = buildGoogleSheetJsonpUrl(spreadsheetId, sheetName, handlerName, Date.now());
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('無法載入 Google 試算表資料（可能未公開檢視或為原生 .xlsx 格式）'));
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchSheetRowsWithFallback(
+  spreadsheetId: string,
+  sheetName: string,
+  timeoutMs: number,
+): Promise<string[][]> {
+  const csvUrl = buildGoogleSheetCsvUrl(spreadsheetId, sheetName, Date.now());
+  try {
+    const csvText = await fetchCsvWithTimeout(csvUrl, timeoutMs);
+    const rows = parseCsvRows(csvText);
+    if (rows.length >= 2) {
+      return rows;
+    }
+  } catch {
+    // 若 fetch CSV 遇 CORS 阻擋或失敗，自動改走 JSONP 通道重試
+  }
+
+  return fetchGvizRowsViaJsonp(spreadsheetId, sheetName, timeoutMs);
+}
+
+/**
+ * 從 Google Sheets 原始試算表同步資料：
+ * - 「總表」為必要分頁（支援 fetch CSV + JSONP 防 CORS 雙通道）
+ * - 「年度支出」為非阻塞可選分頁（不影響主帳本同步成功）
  */
 export async function fetchBudgetFromGoogleSheets(
   sheetUrl: string,
@@ -326,23 +531,32 @@ export async function fetchBudgetFromGoogleSheets(
     throw new Error('無效的 Google Sheets 試算表網址');
   }
 
-  const cacheBust = Date.now();
-  const totalUrl = buildGoogleSheetCsvUrl(spreadsheetId, TOTAL_SHEET_NAME, cacheBust);
-  const annualUrl = buildGoogleSheetCsvUrl(spreadsheetId, ANNUAL_SHEET_NAME, cacheBust);
-
-  const [totalCsv, annualCsv] = await Promise.all([
-    fetchCsvWithTimeout(totalUrl, timeoutMs),
-    fetchCsvWithTimeout(annualUrl, timeoutMs),
+  const [totalResult, annualResult] = await Promise.allSettled([
+    fetchSheetRowsWithFallback(spreadsheetId, TOTAL_SHEET_NAME, timeoutMs),
+    fetchSheetRowsWithFallback(spreadsheetId, ANNUAL_SHEET_NAME, timeoutMs),
   ]);
 
-  const monthlyRecords = parseMonthlyRecordsFromCsv(totalCsv, mortgageConfig);
-  const annualFixedExpenses = parseAnnualExpensesFromCsv(annualCsv);
+  if (totalResult.status === 'rejected') {
+    if (isDriveNativeExcelUrl(sheetUrl)) {
+      throw new Error(
+        '來源為 Google Drive 原生 .xlsx 檔（非 Google 試算表格式），請於 Google 試算表按「檔案 → 另存為 Google 試算表」並設為「知道連結的任何人均可檢視」',
+      );
+    }
+    const reason = totalResult.reason instanceof Error ? totalResult.reason.message : '無法連線';
+    throw new Error(reason);
+  }
 
+  const monthlyRecords = parseMonthlyRecordsFromRows(totalResult.value, mortgageConfig);
   if (monthlyRecords.length === 0) {
     throw new Error('無法從「總表」分頁解析出有效月度紀錄');
   }
-  if (annualFixedExpenses.length === 0) {
-    throw new Error('無法從「年度支出」分頁解析出有效年度項目');
+
+  let annualFixedExpenses: AnnualFixedExpense[] | null = null;
+  if (annualResult.status === 'fulfilled') {
+    const parsedAnnual = parseAnnualExpensesFromRows(annualResult.value);
+    if (parsedAnnual.length > 0) {
+      annualFixedExpenses = parsedAnnual;
+    }
   }
 
   return {

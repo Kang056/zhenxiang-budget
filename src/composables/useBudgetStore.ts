@@ -289,7 +289,9 @@ export function useBudgetStore() {
           mortgageConfigRef.value,
         );
         monthlyRecordsRef.value = [...payload.monthlyRecords];
-        annualExpensesRef.value = [...payload.annualFixedExpenses];
+        if (payload.annualFixedExpenses !== null) {
+          annualExpensesRef.value = [...payload.annualFixedExpenses];
+        }
         updatedAtRef.value = payload.syncedAt;
         isCustomizedRef.value = false;
         syncStateRef.value = {
@@ -307,9 +309,7 @@ export function useBudgetStore() {
           }
         }
         if (!silent) {
-          showToast(
-            `已從原始試算表更新（${payload.monthlyRecords.length} 期月度、${payload.annualFixedExpenses.length} 筆年度）`,
-          );
+          showToast(`已從原始試算表更新（${payload.monthlyRecords.length} 期月度紀錄）`);
         }
         return true;
       } catch (err) {

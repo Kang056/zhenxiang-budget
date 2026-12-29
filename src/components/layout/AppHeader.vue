@@ -38,6 +38,9 @@ const statusBadge = computed<{
   if (props.syncState.status === 'syncing') {
     return { label: '同步試算表中…', tone: 'neutral' };
   }
+  if (props.syncState.status === 'error') {
+    return { label: '試算表未同步（離線基準）', tone: 'accent' };
+  }
   if (props.isCustomized) {
     return { label: '已自訂編輯', tone: 'accent' };
   }

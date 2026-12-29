@@ -2,22 +2,104 @@ import { describe, expect, it } from 'vitest';
 import { BUDGET_BASELINE } from '@/data/baseline';
 import {
   buildGoogleSheetCsvUrl,
+  buildGoogleSheetJsonpUrl,
+  convertGvizTableToRows,
   extractSpreadsheetId,
+  isDriveNativeExcelUrl,
   parseAnnualExpensesFromCsv,
   parseCsvRows,
   parseMonthlyRecordsFromCsv,
+  parseMonthlyRecordsFromRows,
 } from '@/utils/googleSheets';
 
 describe('Google Sheets CSV 解析與同步工具驗證', () => {
-  it('應正確擷取 Spreadsheet ID 並組合 gviz CSV 匯出網址', () => {
+  it('應正確擷取 Spreadsheet ID、偵測原生 Excel 連結並組合 CSV / JSONP 網址', () => {
     const id = extractSpreadsheetId(BUDGET_BASELINE.sourceSheetUrl);
     expect(id).toBe('1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk');
     expect(extractSpreadsheetId('https://example.com/not-a-sheet')).toBeNull();
+    expect(isDriveNativeExcelUrl(BUDGET_BASELINE.sourceSheetUrl)).toBe(true);
+    expect(isDriveNativeExcelUrl('https://docs.google.com/spreadsheets/d/abc/edit#gid=0')).toBe(
+      false,
+    );
 
-    const url = buildGoogleSheetCsvUrl('1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk', '總表', 123456);
-    expect(url).toContain('tqx=out%3Acsv');
-    expect(url).toContain('sheet=%E7%B8%BD%E8%A1%A8');
-    expect(url).toContain('_=123456');
+    const csvUrl = buildGoogleSheetCsvUrl('1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk', '總表', 123456);
+    expect(csvUrl).toContain('tqx=out%3Acsv');
+    expect(csvUrl).toContain('headers=1');
+    expect(csvUrl).toContain('sheet=%E7%B8%BD%E8%A1%A8');
+    expect(csvUrl).toContain('_=123456');
+
+    const jsonpUrl = buildGoogleSheetJsonpUrl(
+      '1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk',
+      '總表',
+      '__cbTest',
+      123456,
+    );
+    expect(jsonpUrl).toContain('responseHandler%3A__cbTest');
+    expect(jsonpUrl).toContain('headers=1');
+  });
+
+  it('應正確轉換 Google Visualization JSONP 回應並解析 Date(YYYY,M,D) 與中文年月', () => {
+    const rows = convertGvizTableToRows({
+      status: 'ok',
+      table: {
+        cols: [
+          { label: '年份/月份' },
+          { label: '電費' },
+          { label: '水費' },
+          { label: '瓦斯費' },
+          { label: '管理費' },
+          { label: '電信費' },
+          { label: '額外支出' },
+          { label: '額外支出說明' },
+          { label: '年利率' },
+          { label: '房貸' },
+        ],
+        rows: [
+          {
+            c: [
+              { v: 'Date(2025,5,1)' },
+              { v: 0 },
+              { v: 0 },
+              { v: 0 },
+              { v: 1488, f: '$1,488' },
+              { v: 0 },
+              { v: 0 },
+              { v: '0' },
+              { v: 0.026, f: '2.60%' },
+              { v: 25022, f: '$25,022' },
+            ],
+          },
+          {
+            c: [
+              { v: '2025年7月' },
+              { v: 500 },
+              { v: 151 },
+              { v: 296 },
+              { v: 1488 },
+              { v: 932 },
+              { v: 500 },
+              { v: '光世代裝機設定費 $500' },
+              { v: 0.026 },
+              { v: 25022 },
+            ],
+          },
+        ],
+      },
+    });
+
+    const records = parseMonthlyRecordsFromRows(rows, BUDGET_BASELINE.mortgageConfig);
+    expect(records).toHaveLength(2);
+    expect(records[0]).toMatchObject({
+      id: '2025/06',
+      management: 1488,
+      extraNote: '',
+      mortgageRate: 0.026,
+    });
+    expect(records[1]).toMatchObject({
+      id: '2025/07',
+      electricity: 500,
+      extraNote: '光世代裝機設定費 $500',
+    });
   });
 
   it('應正確解析含 UTF-8 BOM、雙引號千分位金額與跳脫字元的 CSV', () => {

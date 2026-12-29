@@ -7,6 +7,17 @@ async function waitLoaderHidden(page: import('@playwright/test').Page): Promise<
 /** 模擬無法讀取線上試算表（安全降級至基準或本機資料，且不觸發瀏覽器 HTTP 錯誤日誌） */
 async function mockSheetFallback(page: import('@playwright/test').Page): Promise<void> {
   await page.route('https://docs.google.com/spreadsheets/**', async (route) => {
+    const url = new URL(route.request().url());
+    const tqx = url.searchParams.get('tqx') ?? '';
+    const cbMatch = /responseHandler:([a-zA-Z0-9_]+)/.exec(tqx);
+    if (cbMatch) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/javascript; charset=utf-8',
+        body: `${cbMatch[1]}({"status":"error","errors":[{"message":"offline-fallback"}]});`,
+      });
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'text/html; charset=utf-8',
@@ -62,6 +73,84 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await page.getByTestId('sync-sheet-button').click();
     await expect(page.getByText('$12,487').first()).toBeVisible();
 
+    expect(runtimeErrors).toEqual([]);
+  });
+
+  test('當 fetch CSV 遇跨來源阻擋時，應自動切換 JSONP 通道並成功同步總表資料', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (err) => runtimeErrors.push(err.message));
+
+    await page.route('https://docs.google.com/spreadsheets/**', async (route) => {
+      const url = new URL(route.request().url());
+      const tqx = url.searchParams.get('tqx') ?? '';
+      const sheetName = url.searchParams.get('sheet');
+      const cbMatch = /responseHandler:([a-zA-Z0-9_]+)/.exec(tqx);
+
+      // 模擬 fetch CSV 失敗，僅 JSONP 通道回應「總表」資料（同時模擬年度支出失敗不阻塞）
+      if (!cbMatch) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'text/html; charset=utf-8',
+          body: '<html>cors-or-html-fallback</html>',
+        });
+        return;
+      }
+
+      if (sheetName === '總表') {
+        const gvizPayload = {
+          status: 'ok',
+          table: {
+            cols: [
+              { label: '年份/月份' },
+              { label: '電費' },
+              { label: '水費' },
+              { label: '瓦斯費' },
+              { label: '管理費' },
+              { label: '電信費' },
+              { label: '額外支出' },
+              { label: '額外支出說明' },
+              { label: '年利率' },
+              { label: '房貸' },
+            ],
+            rows: [
+              {
+                c: [
+                  { v: 'Date(2025,5,1)' },
+                  { v: 2000 },
+                  { v: 300 },
+                  { v: 200 },
+                  { v: 1488 },
+                  { v: 999 },
+                  { v: 500 },
+                  { v: 'JSONP 同步驗證' },
+                  { v: 0.026 },
+                  { v: 25022 },
+                ],
+              },
+            ],
+          },
+        };
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/javascript; charset=utf-8',
+          body: `${cbMatch[1]}(${JSON.stringify(gvizPayload)});`,
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/javascript; charset=utf-8',
+        body: `${cbMatch[1]}({"status":"error","errors":[{"message":"annual-optional"}]});`,
+      });
+    });
+
+    await page.goto('/');
+    await waitLoaderHidden(page);
+
+    // 2000 + 300 + 200 + 1488 + 999 + 500 = 5487
+    await expect(page.getByTestId('data-source-badge')).toContainText('試算表即時同步');
+    await expect(page.getByText('$5,487').first()).toBeVisible();
     expect(runtimeErrors).toEqual([]);
   });
 

@@ -187,6 +187,7 @@ export interface SheetSyncState {
 /** 從 Google Sheets 擷取並解析完成的資料載荷 */
 export interface GoogleSheetSyncPayload {
   readonly monthlyRecords: readonly MonthlyExpenseRecord[];
-  readonly annualFixedExpenses: readonly AnnualFixedExpense[];
+  /** 若「年度支出」分頁可讀取則帶入最新清單；否則為 null（不阻塞月度同步） */
+  readonly annualFixedExpenses: readonly AnnualFixedExpense[] | null;
   readonly syncedAt: string;
 }
