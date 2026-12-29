@@ -27,7 +27,6 @@ const navItems = [
   { to: '/', label: '總覽儀表板' },
   { to: '/ledger', label: '月度帳本與篩選' },
   { to: '/analytics', label: '歷年統計與圖表' },
-  { to: '/annual', label: '年度固定支出' },
 ] as const;
 
 const logoUrl = resolveAssetUrl('favicon.svg');

@@ -126,22 +126,41 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await page.getByRole('heading', { name: '居家開銷與房貸總覽儀表板' }).hover();
     await expect(tooltip).toBeHidden();
 
+    // 驗證圓環圖 hover 時於旁邊顯示浮動明細視窗
+    const donutTooltip = page.getByTestId('donut-chart-tooltip');
+    await expect(donutTooltip).toBeHidden();
+    await page.locator('li', { hasText: '管理費' }).first().hover();
+    await expect(donutTooltip).toBeVisible();
+    await expect(donutTooltip).toContainText('管理費');
+    await page.getByRole('heading', { name: '居家開銷與房貸總覽儀表板' }).hover();
+    await expect(donutTooltip).toBeHidden();
+
     const nav = page.getByRole('navigation', { name: '主要導覽' });
 
-    // 切換至歷年統計與圖表
+    // 年度固定支出頁籤應已移除
+    await expect(nav.getByRole('link', { name: '年度固定支出' })).toHaveCount(0);
+
+    // 切換至歷年統計與圖表並驗證歷年比較圖與趨勢折線圖懸浮視窗
     await nav.getByRole('link', { name: '歷年統計與圖表' }).click();
     await waitLoaderHidden(page);
     await expect(page.getByRole('heading', { name: '歷年統計與互動圖表' })).toBeVisible();
     await expect(page.getByText('$361,932').first()).toBeVisible(); // 2026 整年含房貸
 
-    // 切換至年度固定支出（檢視模式下應隱藏新增與編輯操作）
-    await nav.getByRole('link', { name: '年度固定支出' }).click();
-    await waitLoaderHidden(page);
-    await expect(page.getByRole('heading', { name: '年度固定支出與月均攤提' })).toBeVisible();
-    await expect(page.getByText('$12,511').first()).toBeVisible();
-    await expect(page.getByRole('cell', { name: '房屋稅' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '+ 新增年度支出項目' })).toBeHidden();
-    await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
+    const yearlyChart = page.getByRole('img', { name: '歷年年度開銷堆疊比較圖' });
+    const yearlyTooltip = page.getByTestId('yearly-bar-tooltip');
+    await expect(yearlyTooltip).toBeHidden();
+    await yearlyChart.getByLabel('2026 年合計 $61,668').hover();
+    await expect(yearlyTooltip).toBeVisible();
+    await expect(yearlyTooltip).toContainText('2026 年');
+    await expect(yearlyTooltip).toContainText('$361,932');
+
+    const trendChart = page.getByRole('img', { name: '生活開銷單月波動趨勢圖' });
+    const trendTooltip = page.getByTestId('trend-line-tooltip');
+    await expect(trendTooltip).toBeHidden();
+    await trendChart.getByLabel('2026/05 $10,558').hover();
+    await expect(trendTooltip).toBeVisible();
+    await expect(trendTooltip).toContainText('2026/05');
+    await expect(trendTooltip).toContainText('$10,558');
 
     expect(runtimeErrors).toEqual([]);
   });
@@ -210,30 +229,12 @@ test.describe('振翔居家收支總覽端到端驗收', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByText('2.650%').first()).toBeVisible();
 
-    // 3. 切換至年度固定支出，實測編輯與新增項目
-    const nav = page.getByRole('navigation', { name: '主要導覽' });
-    await nav.getByRole('link', { name: '年度固定支出' }).click();
-    await waitLoaderHidden(page);
-
-    await page.getByRole('button', { name: '編輯', exact: true }).first().click();
-    await page.locator('#annual-amount').fill('2400');
-    await page.getByRole('button', { name: '儲存項目' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(page.getByText('$2,400').first()).toBeVisible();
-
-    await page.getByRole('button', { name: '+ 新增年度支出項目' }).click();
-    await page.locator('#annual-name').fill('社區年度保養');
-    await page.locator('#annual-amount').fill('3600');
-    await page.getByRole('button', { name: '儲存項目' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(page.getByRole('cell', { name: '社區年度保養' })).toBeVisible();
-
-    // 4. 切回檢視模式應立即隱藏編輯按鈕
+    // 3. 切回檢視模式應立即隱藏編輯按鈕
     await modeSwitch.click();
     await expect(modeSwitch).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('button', { name: '編輯', exact: true })).toHaveCount(0);
 
-    // 5. 返回帳本並重新整理，驗證資料保留且預設恢復檢視模式
+    // 4. 返回帳本並重新整理，驗證資料保留且預設恢復檢視模式
     await page.goto('/#/ledger?q=%E6%88%BF%E5%B1%8B%E7%A8%85');
     await page.reload();
     await waitLoaderHidden(page);

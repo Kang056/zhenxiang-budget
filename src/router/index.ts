@@ -22,12 +22,6 @@ const router = createRouter({
       meta: { title: '歷年統計與圖表｜振翔居家收支總覽' },
     },
     {
-      path: '/annual',
-      name: 'annual',
-      component: () => import('@/views/AnnualExpensesView.vue'),
-      meta: { title: '年度固定支出｜振翔居家收支總覽' },
-    },
-    {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },
