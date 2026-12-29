@@ -11,10 +11,10 @@ import {
 describe('Google Sheets CSV 解析與同步工具驗證', () => {
   it('應正確擷取 Spreadsheet ID 並組合 gviz CSV 匯出網址', () => {
     const id = extractSpreadsheetId(BUDGET_BASELINE.sourceSheetUrl);
-    expect(id).toBe('1kPFKbZQ7WKFCEnho_jM05oJlLbdQ1ChE');
+    expect(id).toBe('1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk');
     expect(extractSpreadsheetId('https://example.com/not-a-sheet')).toBeNull();
 
-    const url = buildGoogleSheetCsvUrl('1kPFKbZQ7WKFCEnho_jM05oJlLbdQ1ChE', '總表', 123456);
+    const url = buildGoogleSheetCsvUrl('1SWRokIFs-hOQAg9oZM9phiVz0ILhtzYk', '總表', 123456);
     expect(url).toContain('tqx=out%3Acsv');
     expect(url).toContain('sheet=%E7%B8%BD%E8%A1%A8');
     expect(url).toContain('_=123456');
