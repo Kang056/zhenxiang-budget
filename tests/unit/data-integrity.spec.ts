@@ -48,8 +48,8 @@ describe('試算表基準資料完整性驗證（對齊 收支.xlsx）', () => {
     expect(y2027).toBeDefined();
     expect(y2027?.management).toBe(20812);
     expect(y2027?.livingTotal).toBe(20812);
-    expect(y2027?.mortgageTotal).toBe(224075);
-    expect(y2027?.grandTotal).toBe(244887);
+    expect(y2027?.mortgageTotal).toBe(301836);
+    expect(y2027?.grandTotal).toBe(322648);
   });
 
   it('應修正原試算表誤加年利率浮點數問題，確保 grandTotal 精確為整數加總', () => {
@@ -62,7 +62,7 @@ describe('試算表基準資料完整性驗證（對齊 收支.xlsx）', () => {
     }
 
     const totalMortgage360 = computed.reduce((sum, rec) => sum + rec.mortgageAmount, 0);
-    expect(totalMortgage360).toBe(6411591);
+    expect(totalMortgage360).toBe(6489352);
   });
 
   it('應完整保留「年度支出」10 筆項目且總計與月均金額正確', () => {

@@ -1,9 +1,12 @@
 @keyframes loaderLogoSpin {
-  from {
-    transform: rotate(0deg);
+  0% {
+    transform: rotate(0deg) scale(0.96);
   }
-  to {
-    transform: rotate(360deg);
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.96);
   }
 }
 
@@ -16,6 +19,15 @@
   }
 }
 
+@keyframes loaderOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
 @keyframes loaderIconSpin {
   from {
     transform: rotate(0deg);
@@ -25,20 +37,32 @@
   }
 }
 
+@keyframes loaderHaloPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
 @keyframes moneyFlyUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, 72px, 0) scale(0.75) rotate(-14deg);
+    transform: translate3d(0, 42vh, 0) scale(0.75) rotate(-18deg);
   }
-  18% {
-    opacity: 0.95;
+  16% {
+    opacity: 0.96;
   }
-  75% {
-    opacity: 0.85;
+  78% {
+    opacity: 0.88;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--fly-drift, 0px), -180px, 0) scale(1.08) rotate(22deg);
+    transform: translate3d(var(--fly-drift, 0px), -62vh, 0) scale(1.18) rotate(26deg);
   }
 }
 
@@ -48,6 +72,21 @@
   }
   to {
     transform: scaleX(1);
+  }
+}
+
+@keyframes currencyPop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  38% {
+    transform: translateY(-3px) scale(1.09);
+  }
+  72% {
+    transform: translateY(1px) scale(0.98);
+  }
+  100% {
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -67,21 +106,34 @@
 }
 
 .animate-loader-orbit {
-  animation: loaderOrbitSpin 2s linear infinite;
+  animation: loaderOrbitSpin 2.6s linear infinite;
+}
+
+.animate-loader-orbit-reverse {
+  animation: loaderOrbitReverse 2.1s linear infinite;
 }
 
 .animate-loader-icon-spin {
-  animation: loaderIconSpin 1.6s linear infinite;
+  animation: loaderIconSpin 1.8s linear infinite;
+}
+
+.animate-loader-halo {
+  animation: loaderHaloPulse 1.8s ease-in-out infinite;
 }
 
 .animate-money-fly-up {
-  animation: moneyFlyUp 1.85s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  animation: moneyFlyUp 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
   will-change: transform, opacity;
 }
 
 .animate-loader-progress {
   transform-origin: left center;
   animation: loaderProgressFill 2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.animate-currency-pop {
+  display: inline-block;
+  animation: currencyPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-fade-slide-up {
@@ -101,9 +153,12 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-loader-logo-spin,
   .animate-loader-orbit,
+  .animate-loader-orbit-reverse,
   .animate-loader-icon-spin,
+  .animate-loader-halo,
   .animate-money-fly-up,
   .animate-loader-progress,
+  .animate-currency-pop,
   .animate-fade-slide-up {
     animation: none;
   }

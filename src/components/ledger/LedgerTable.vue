@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import type {
@@ -166,22 +167,36 @@ function isSelected(key: ExpenseCategoryKey): boolean {
             篩選項目總計（{{ props.summary.recordCount }} 期）
           </td>
           <td class="px-2.5 py-3">
-            {{ formatCurrency(props.summary.categoryTotals.electricity) }}
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.electricity" />
           </td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.water) }}</td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.gas) }}</td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.management) }}</td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.telecom) }}</td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.categoryTotals.extra) }}</td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.water" />
+          </td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.gas" />
+          </td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.management" />
+          </td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.telecom" />
+          </td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.categoryTotals.extra" />
+          </td>
           <td class="bg-brand-soft/60 text-brand px-3 py-3">
-            {{ formatCurrency(props.summary.totalLiving) }}
+            <BaseAnimatedCurrency :amount="props.summary.totalLiving" />
           </td>
           <td class="text-ink-secondary px-3 py-3 text-left text-xs font-normal">
-            所選小計：{{ formatCurrency(props.summary.totalSelected) }}
+            所選小計：<BaseAnimatedCurrency :amount="props.summary.totalSelected" />
           </td>
           <td class="text-ink-muted px-2.5 py-3 text-xs font-normal">—</td>
-          <td class="px-2.5 py-3">{{ formatCurrency(props.summary.totalMortgage) }}</td>
-          <td class="text-ink px-3 py-3">{{ formatCurrency(props.summary.totalGrand) }}</td>
+          <td class="px-2.5 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.totalMortgage" />
+          </td>
+          <td class="text-ink px-3 py-3">
+            <BaseAnimatedCurrency :amount="props.summary.totalGrand" />
+          </td>
           <td v-if="props.editable" class="px-3 py-3" />
         </tr>
       </tfoot>

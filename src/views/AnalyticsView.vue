@@ -5,6 +5,7 @@ import CategoryDonutChart from '@/components/charts/CategoryDonutChart.vue';
 import StackedMonthlyBarChart from '@/components/charts/StackedMonthlyBarChart.vue';
 import TrendLineChart from '@/components/charts/TrendLineChart.vue';
 import YearlyComparisonBarChart from '@/components/charts/YearlyComparisonBarChart.vue';
+import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
 import BaseBadge from '@/components/ui/BaseBadge.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import { useBudgetStore } from '@/composables/useBudgetStore';
@@ -298,17 +299,29 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
           <tfoot>
             <tr class="border-border-strong bg-surface-muted text-ink border-t-2 font-bold">
               <td class="px-3 py-3 text-left text-xs">項目總計</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.electricity) }}</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.water) }}</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.gas) }}</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.management) }}</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.telecom) }}</td>
-              <td class="px-2.5 py-3">{{ formatCurrency(summary.categoryTotals.extra) }}</td>
-              <td class="bg-brand-soft/60 text-brand px-3 py-3">
-                {{ formatCurrency(summary.totalLiving) }}
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.electricity" />
               </td>
-              <td class="px-3 py-3">{{ formatCurrency(summary.totalMortgage) }}</td>
-              <td class="px-3 py-3">{{ formatCurrency(summary.totalGrand) }}</td>
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.water" />
+              </td>
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.gas" />
+              </td>
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.management" />
+              </td>
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.telecom" />
+              </td>
+              <td class="px-2.5 py-3">
+                <BaseAnimatedCurrency :amount="summary.categoryTotals.extra" />
+              </td>
+              <td class="bg-brand-soft/60 text-brand px-3 py-3">
+                <BaseAnimatedCurrency :amount="summary.totalLiving" />
+              </td>
+              <td class="px-3 py-3"><BaseAnimatedCurrency :amount="summary.totalMortgage" /></td>
+              <td class="px-3 py-3"><BaseAnimatedCurrency :amount="summary.totalGrand" /></td>
             </tr>
           </tfoot>
         </table>
@@ -365,7 +378,7 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
                 </BaseBadge>
               </td>
               <td class="text-ink px-3 py-2.5 font-semibold">
-                {{ formatCurrency(row.monthlyPayment) }}
+                <BaseAnimatedCurrency :amount="row.monthlyPayment" />
               </td>
               <td
                 class="px-3 py-2.5"
@@ -383,8 +396,12 @@ const livingCategoryMeta = EXPENSE_CATEGORIES.filter((cat) => cat.key !== 'mortg
                     : `${row.diffFromBaseMonthly > 0 ? '+' : ''}${formatCurrency(row.diffFromBaseMonthly)} / 月`
                 }}
               </td>
-              <td class="text-ink-secondary px-3 py-2.5">{{ formatCurrency(row.totalPayment) }}</td>
-              <td class="text-accent px-3 py-2.5">{{ formatCurrency(row.totalInterest) }}</td>
+              <td class="text-ink-secondary px-3 py-2.5">
+                <BaseAnimatedCurrency :amount="row.totalPayment" />
+              </td>
+              <td class="text-accent px-3 py-2.5">
+                <BaseAnimatedCurrency :amount="row.totalInterest" />
+              </td>
             </tr>
           </tbody>
         </table>

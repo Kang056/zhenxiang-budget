@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import BaseAnimatedCurrency from '@/components/ui/BaseAnimatedCurrency.vue';
 import type { CategoryShareItem } from '@/types/budget';
 import { formatCurrency, formatPercent } from '@/utils/formatters';
 
@@ -166,7 +167,7 @@ function handleLeave(): void {
             {{ props.centerLabel }}
           </span>
           <span class="text-ink mt-0.5 font-serif text-lg font-bold tabular-nums">
-            {{ formatCurrency(totalAmount) }}
+            <BaseAnimatedCurrency :amount="totalAmount" />
           </span>
         </div>
       </div>
