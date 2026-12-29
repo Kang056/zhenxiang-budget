@@ -7,19 +7,19 @@ const router = createRouter({
       path: '/',
       name: 'overview',
       component: () => import('@/views/OverviewView.vue'),
-      meta: { title: '總覽儀表板｜振翔居家收支總覽' },
+      meta: { title: '振翔富琚支出總覽' },
     },
     {
       path: '/ledger',
       name: 'ledger',
       component: () => import('@/views/LedgerView.vue'),
-      meta: { title: '月度帳本與篩選｜振翔居家收支總覽' },
+      meta: { title: '月度帳本與篩選｜振翔富琚支出總覽' },
     },
     {
       path: '/analytics',
       name: 'analytics',
       component: () => import('@/views/AnalyticsView.vue'),
-      meta: { title: '歷年統計與圖表｜振翔居家收支總覽' },
+      meta: { title: '歷年統計與圖表｜振翔富琚支出總覽' },
     },
     {
       path: '/:pathMatch(.*)*',

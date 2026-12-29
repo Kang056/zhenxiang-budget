@@ -405,7 +405,7 @@ const orbitUtilities: readonly OrbitUtilityItem[] = [
       <p
         class="text-ink relative z-10 mt-8 font-serif text-2xl font-bold tracking-wide sm:text-3xl"
       >
-        振翔居家收支總覽
+        振翔富琚支出總覽
       </p>
       <p class="text-ink-secondary relative z-10 mt-1.5 text-sm">
         正在整理帳本、水電瓦斯網路管理與房貸圖表...

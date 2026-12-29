@@ -26,7 +26,7 @@ async function mockSheetFallback(page: import('@playwright/test').Page): Promise
   });
 }
 
-test.describe('振翔居家收支總覽端到端驗收', () => {
+test.describe('振翔富琚支出總覽端到端驗收', () => {
   test('每次載入頁面應自動從原始 Google Sheets 試算表同步最新數據並支援手動重新同步', async ({
     page,
   }) => {

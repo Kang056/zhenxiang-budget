@@ -60,11 +60,11 @@ const statusBadge = computed<{
         to="/"
         class="focus-visible:outline-brand flex items-center gap-3 focus-visible:outline-2"
       >
-        <img :src="logoUrl" alt="振翔居家收支總覽 Logo" class="h-9 w-9 shrink-0 rounded-lg" />
+        <img :src="logoUrl" alt="振翔富琚支出總覽 Logo" class="h-9 w-9 shrink-0 rounded-lg" />
         <div>
           <div class="flex items-center gap-2">
             <span class="text-ink font-serif text-lg font-bold tracking-tight">
-              振翔居家收支總覽
+              振翔富琚支出總覽
             </span>
             <BaseBadge :tone="statusBadge.tone" data-testid="data-source-badge">
               {{ statusBadge.label }}
