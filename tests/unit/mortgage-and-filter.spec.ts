@@ -26,8 +26,9 @@ describe('房貸 PMT 試算引擎與多維度篩選行為驗證', () => {
     expect(getMortgagePeriodIndex('2055/06', config)).toBeNull();
   });
 
-  it('升息敏感度表應呈現遞增月付金與正確差額', () => {
+  it('升息敏感度表應依指定基準級距（2.475% ~ 2.975%）呈現遞增月付金與正確差額', () => {
     const rows = buildMortgageSensitivityTable(0.026, config);
+    expect(rows.map((r) => r.rate)).toEqual([0.02475, 0.026, 0.0264, 0.02725, 0.0285, 0.02975]);
     const baseRow = rows.find((r) => r.diffFromBaseMonthly === 0);
     expect(baseRow?.monthlyPayment).toBe(25022);
     const plusOneStep = rows.find((r) => Math.abs(r.rate - 0.02725) < 1e-6);

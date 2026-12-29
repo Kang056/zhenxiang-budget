@@ -185,29 +185,37 @@ export function computeMonthlyRecord(
   };
 }
 
+const DEFAULT_SENSITIVITY_RATES: readonly number[] = [
+  0.02475, 0.026, 0.0264, 0.02725, 0.0285, 0.02975,
+];
+
 /**
- * 產生房貸利率敏感度試算表（預設以基準利率為中心，步階 ±0.125% / ±0.25%）
+ * 產生房貸利率敏感度試算表（預設級距：2.475%、2.600%、2.640%、2.725%、2.850%、2.975%）
  */
 export function buildMortgageSensitivityTable(
   baseRate: number,
   config: MortgageConfig,
-  offsets: readonly number[] = [-0.0025, -0.00125, 0, 0.00125, 0.0025, 0.005],
+  presetRates: readonly number[] = DEFAULT_SENSITIVITY_RATES,
 ): readonly MortgageSensitivityRow[] {
-  const baseMonthly = calculateMonthlyMortgage(baseRate, config);
-  return offsets
-    .map((offset) => Math.max(0, Number((baseRate + offset).toFixed(6))))
-    .map((rate) => {
-      const monthlyPayment = calculateMonthlyMortgage(rate, config);
-      const totalPayment = monthlyPayment * config.totalMonths;
-      const totalInterest = Math.max(0, totalPayment - config.principal);
-      return {
-        rate,
-        monthlyPayment,
-        totalPayment,
-        totalInterest,
-        diffFromBaseMonthly: monthlyPayment - baseMonthly,
-      };
-    });
+  const normalizedBase = Math.max(0, Number(baseRate.toFixed(6)));
+  const baseMonthly = calculateMonthlyMortgage(normalizedBase, config);
+
+  const uniqueRates = Array.from(
+    new Set([...presetRates.map((rate) => Math.max(0, Number(rate.toFixed(6)))), normalizedBase]),
+  ).sort((a, b) => a - b);
+
+  return uniqueRates.map((rate) => {
+    const monthlyPayment = calculateMonthlyMortgage(rate, config);
+    const totalPayment = monthlyPayment * config.totalMonths;
+    const totalInterest = Math.max(0, totalPayment - config.principal);
+    return {
+      rate,
+      monthlyPayment,
+      totalPayment,
+      totalInterest,
+      diffFromBaseMonthly: monthlyPayment - baseMonthly,
+    };
+  });
 }
 
 /**
